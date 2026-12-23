@@ -1,0 +1,64 @@
+# Runs the dashboard, a MySQL server and a test mailbox.
+# Usage: cp .env.example .env  (set the passwords), then  docker compose up --build
+#
+# Dashboard: http://localhost:8501    Test mailbox: http://localhost:8025
+#
+# MySQL reads the DB_ values only when it creates its data. To change them later, either change the
+# account inside MySQL or delete the data with  docker compose down --volumes
+
+name: library-manager
+
+services:
+  db:
+    image: mysql:8.4
+    container_name: library-manager-db
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: ${DB_NAME:?Set DB_NAME in .env}
+      MYSQL_USER: ${DB_USER:?Set DB_USER in .env}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      # 127.0.0.1, not localhost: MySQL's temporary first-start server only answers on localhost
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u\"$$MYSQL_USER\" -p\"$$MYSQL_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  mail:
+    image: axllent/mailpit:v1.35.1
+    container_name: library-manager-mail
+    ports:
+      - "127.0.0.1:8025:8025"
+    restart: unless-stopped
+
+  app:
+    build: .
+    image: library-manager-app
+    container_name: library-manager-app
+    environment:
+      # Inside Docker, the other containers are reachable by their service names
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      SMTP_HOST: ${SMTP_HOST:-mail}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_SECURITY: ${SMTP_SECURITY:-none}
+      MAIL_FROM: ${MAIL_FROM:-library@example.com}
+    ports:
+      - "127.0.0.1:8501:8501"
+    depends_on:
+      db:
+        condition: service_healthy
+      mail:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  mysql_data:

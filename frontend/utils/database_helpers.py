@@ -26,12 +26,11 @@ calculate_days = backend_utils.calculate_days
 calculate_penalty = backend_utils.calculate_penalty
 
 
-@st.cache_resource
 def get_database():
-    """Initialize and cache database connection"""
+    """Open a database connection. Not cached: app.py keeps one per browser session, because
+    visitors sharing one would also share its transactions."""
     try:
-        from utils.config import DB_CONFIG
-        db = Database(**DB_CONFIG)
+        db = Database()
         return db
     except Exception as e:
         st.error(f"Database connection failed: {str(e)}")

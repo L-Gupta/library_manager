@@ -1,0 +1,59 @@
+# Decisions
+
+Important choices about how this project is built, and why. Append-only: never rewrite an old entry: add a new one
+that supersedes it.
+
+```
+## ADR-001: <the decision in a few words>
+Date: YYYY-MM-DD
+Status: Proposed | Accepted | Superseded by ADR-NNN
+Context: what forced a choice
+Decision: what we chose
+Alternatives considered: what lost, and why
+Consequences: what this makes easier and harder
+```
+
+---
+
+The entries below were reconstructed on 2026-12-23 from the code, comments and git history. "Not recorded"
+means the reason was never written down.
+
+## ADR-001: The dashboard reuses the backend classes
+Date: 2026-01-23
+Status: Accepted
+Context: The command-line version existed first
+Decision: Import `backend/src` from the dashboard by adding it to the Python path
+Alternatives considered: Not recorded
+Consequences: One set of rules for fees and IDs. Pages still write some SQL themselves
+
+## ADR-002: MySQL with hand-written SQL
+Date: 2026-01-23
+Status: Accepted
+Context: Not recorded
+Decision: Use the MySQL connector through a small `Database` class
+Alternatives considered: Not recorded
+Consequences: Few layers. A MySQL server is needed even to try the app
+
+## ADR-003: Alembic migrations own the tables
+Date: 2026-12-23
+Status: Accepted
+Context: Tables were defined in both the app and `schema.sql`, which had drifted apart, and existing databases never got updates
+Decision: Hand-written Alembic migrations. The app only checks that the version is current
+Alternatives considered: `CREATE TABLE IF NOT EXISTS` at startup, which never changes an existing table
+Consequences: Run `alembic upgrade head` after an update. Docker does it at every start
+
+## ADR-004: Hash member passwords with Argon2
+Date: 2026-12-23
+Status: Accepted
+Context: Passwords were stored as plain text. The user asked for them to be encrypted
+Decision: Hash them. A forgotten one is reset with a code sent by email
+Alternatives considered: Encryption, which anyone with the key can undo
+Consequences: Nobody can look up a password. Resets need email; Docker includes a test mailbox
+
+## ADR-005: One database connection per browser session
+Date: 2026-12-23
+Status: Accepted
+Context: All visitors shared one connection, and so one transaction: one could save or undo another's half-finished change
+Decision: Each session opens its own
+Alternatives considered: A connection pool, more than a small library needs
+Consequences: Every open tab uses a MySQL connection

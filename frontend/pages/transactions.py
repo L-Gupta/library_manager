@@ -7,8 +7,9 @@ from datetime import date
 
 from utils.database_helpers import (
     get_available_books_for_issue, get_issued_books_for_return,
-    get_transaction_history, calculate_days, calculate_penalty
+    get_transaction_history
 )
+from issue_return import LoanError, return_loan
 
 
 def show():
@@ -112,34 +113,12 @@ def return_book(db):
                 st.error("❌ Please fill in all fields.")
             else:
                 try:
-                    # Get issue details
-                    query = "SELECT date_of_issue, days_issued FROM issue_and_return WHERE book_id = %s AND cust_id = %s AND date_of_return IS NULL;"
-                    db.execute(query, (book_id, member_id))
-                    result = db.fetchone()
-                    
-                    if result:
-                        issue_date = result[0]
-                        issue_days = result[1]
-                        
-                        # Calculate penalty
-                        fine = calculate_penalty(issue_date, return_date, issue_days)
-                        days_kept = calculate_days(issue_date, return_date)
-                        
-                        # Update return record
-                        query_update = "UPDATE issue_and_return SET date_of_return = %s, days_kept = %s, penalty = %s WHERE book_id = %s AND cust_id = %s;"
-                        db.execute(query_update, (return_date, days_kept, fine, book_id, member_id))
-                        db.commit()
-                        
-                        # Update book count
-                        query_count = "UPDATE book SET count = count + 1 WHERE book_id = %s;"
-                        db.execute(query_count, (book_id,))
-                        db.commit()
-                        
-                        st.success(f"✅ Book returned successfully!")
-                        st.info(f"Days Kept: {days_kept} | Fine: ₹{fine if fine else 0}")
-                        st.balloons()
-                    else:
-                        st.error("❌ No issued record found for this book and member.")
+                    days_kept, fine = return_loan(db, member_id, book_id, return_date)
+                    st.success(f"✅ Book returned successfully!")
+                    st.info(f"Days Kept: {days_kept} | Fine: ₹{fine}")
+                    st.balloons()
+                except LoanError as e:
+                    st.error(f"❌ {e}")
                 except Exception as e:
                     st.error(f"❌ Error processing return: {str(e)}")
 
