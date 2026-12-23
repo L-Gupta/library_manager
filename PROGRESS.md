@@ -23,11 +23,12 @@ None.
 
 ## Next
 
-`env-config`: review and merge the finished branch `env-config-and-docker`. Waiting for you.
+`login`: a login for the dashboard. A suggestion, waiting for you.
 
 ## Completed
 
 Newest first: `- YYYY-MM-DD <task> (<branch>)`
 
+- 2026-12-23 Docker, `.env` settings, migrations, correct returns, hashed passwords, forgot password, tests (fix/accounts-loans-setup)
 - 2026-12-23 Project template: context files, plan, decisions, threats and checks (chore/project-template)
 - 2026-01-23 Command-line app and Streamlit dashboard, version 2.1 (main)

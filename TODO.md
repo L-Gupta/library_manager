@@ -51,14 +51,15 @@ Milestones in order, each one a usable step toward the goal. Features inside are
 - **Streamlit dashboard** · slug: `dashboard` · status: done · depends on: `cli`
 
 ### Milestone 2: Installs anywhere
-- **Settings from `.env`, and Docker** · slug: `env-config` · status: paused · depends on: none
-  - Built on the branch `env-config-and-docker`, not merged. Waiting for the user to open and review a PR. Covers T-01 and T-02.
+- **Settings from `.env`, and Docker** · slug: `env-config` · status: done · depends on: none
+- **Database migrations** · slug: `migrations` · status: done · depends on: `env-config`
 
 ### Milestone 3: Correct and safe
-- **Correct loan history** · slug: `loan-history` · status: paused · depends on: `env-config`
-  - Returning a book must change only the open loan. Covers T-03.
-- **Hashed member passwords** · slug: `password-hashing` · status: paused · depends on: `env-config`
-- **Automated tests** · slug: `tests` · status: paused · depends on: `env-config`
+- **Correct loan history** · slug: `loan-history` · status: done · depends on: `env-config`
+- **Hashed member passwords, and reset by email** · slug: `password-hashing` · status: done · depends on: `env-config`
+- **Automated tests** · slug: `tests` · status: done · depends on: `env-config`
+- **Login** · slug: `login` · status: paused · depends on: `password-hashing`
+  - A suggestion, waiting for the user. Covers T-08.
 
 ## Later
 

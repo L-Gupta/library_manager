@@ -11,11 +11,15 @@ same MySQL database.
 pip install -r requirements.txt
 python verify_setup.py                  # checks packages, MySQL and tables
 
+alembic upgrade head                    # create or update the tables
+
+docker compose up --build               # or: everything in Docker, settings from .env
 streamlit run frontend/app.py           # dashboard, http://localhost:8501
 cd backend/src && python main.py        # command-line version
 
-# From the project root: every check. This is the definition of "done".
+# From the project root. Both must pass: this is the definition of "done".
 bash scripts/verify.sh
+python -m pytest tests                  # needs requirements-dev.txt and MySQL, see docs/BACKEND.md
 ```
 
 ## Layout
@@ -27,11 +31,14 @@ Start here and go deeper only when you need detail. Rules: `.claude/rules/contex
 |---|---|
 | `backend/` | Database access, the domain classes and the command-line app |
 | `frontend/` | Streamlit dashboard |
+| `tests/` | Automated tests. They need a MySQL server |
+| `alembic.ini` | Settings for the migrations in `backend/migrations/` |
+| `docker-compose.yml` | Dashboard, MySQL and a test mailbox |
 | `docs/` | Detailed backend and frontend guides |
-| `verify_setup.py` | Asks for the MySQL password, then checks that the setup is complete |
+| `verify_setup.py` | Checks that the setup is complete |
 | `requirements.txt` | Pinned dependencies |
 | `docs/specs/` | One spec per feature, from `_TEMPLATE.md` |
-| `scripts/verify.sh` | Checks that all Python files compile. CI runs the same script |
+| `scripts/verify.sh` | Checks that all Python files compile. CI runs it, and the tests |
 | `TODO.md` | The whole plan for agents: goal, scope, every feature in build order |
 | `PROGRESS.md` | Where we are now, for the user: current task, next task, completed |
 | `DECISIONS.md` | Why things are the way they are. Check before proposing a design change |
@@ -89,5 +96,5 @@ what happened. If you're unsure a decision was final, mark it `Proposed`.
 - Pass values to SQL as parameters, never by building the query string.
 - A loan touches two tables: `issue_and_return` and the count in `book`. Change both or neither.
 - The fee rules are in `backend/src/backend_utils.py` only: 100 for the first week late, then 20 a day.
-- The branch `env-config-and-docker` rewrites the database code and moves the password to `.env`. Until it is merged, this
-  documentation describes `main`. Update it when merging.
+- Change tables only with a new migration in `backend/migrations/versions/`. Never edit one that is on `main`.
+- Never store, print or log a member password or a reset code.

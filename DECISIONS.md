@@ -33,3 +33,27 @@ Context: Not recorded
 Decision: Use the MySQL connector through a small `Database` class
 Alternatives considered: Not recorded
 Consequences: Few layers. A MySQL server is needed even to try the app
+
+## ADR-003: Alembic migrations own the tables
+Date: 2026-12-23
+Status: Accepted
+Context: Tables were defined in both the app and `schema.sql`, which had drifted apart, and existing databases never got updates
+Decision: Hand-written Alembic migrations. The app only checks that the version is current
+Alternatives considered: `CREATE TABLE IF NOT EXISTS` at startup, which never changes an existing table
+Consequences: Run `alembic upgrade head` after an update. Docker does it at every start
+
+## ADR-004: Hash member passwords with Argon2
+Date: 2026-12-23
+Status: Accepted
+Context: Passwords were stored as plain text. The user asked for them to be encrypted
+Decision: Hash them. A forgotten one is reset with a code sent by email
+Alternatives considered: Encryption, which anyone with the key can undo
+Consequences: Nobody can look up a password. Resets need email; Docker includes a test mailbox
+
+## ADR-005: One database connection per browser session
+Date: 2026-12-23
+Status: Accepted
+Context: All visitors shared one connection, and so one transaction: one could save or undo another's half-finished change
+Decision: Each session opens its own
+Alternatives considered: A connection pool, more than a small library needs
+Consequences: Every open tab uses a MySQL connection
