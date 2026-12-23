@@ -54,7 +54,15 @@ def main():
     # Get database from session
     db = st.session_state.db
     db.refresh()
-    
+    try:
+        show_page()
+    finally:
+        # Reading locks the tables until the transaction ends, which would block migrations
+        db.rollback()
+
+
+def show_page():
+    """Draw the menu and the chosen page"""
     # Sidebar navigation
     st.sidebar.title("📚 Library Management")
     st.sidebar.markdown("---")
