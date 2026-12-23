@@ -5,7 +5,8 @@ Shared dashboard code.
 
 ## Contents
 - `__init__.py`: package marker.
-- `config.py`: app name, menu entries and page styling.
+- `config.py`: app name, the menu of each role and page styling.
+- `session.py`: signing in and out, the 30-minute limit, and the check on every page load.
 - `database_helpers.py`: `get_database`, which opens a connection, and the read queries, mostly
   returned as tables.
 

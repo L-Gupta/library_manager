@@ -191,6 +191,31 @@ docker compose up --build
 
 The tables are created or upgraded at every start, and the data stays in the `mysql_data` volume. MySQL reads the passwords only when it first creates that volume. To change them later, change them in MySQL too, or start over with `docker compose down --volumes`, which deletes all data.
 
+### Accounts and Login
+
+Everyone signs in. Staff use a username, members their member ID.
+
+| | Staff | Members |
+|---|---|---|
+| Dashboard, Members, Transactions, Statistics | ✅ | - |
+| Books | Add, delete, browse | Browse |
+| My Loans | - | Own loans and fees |
+| My Account (change password) | ✅ | ✅ |
+
+**Create the first staff account** in a terminal, in the project folder:
+```bash
+docker compose exec app python backend/src/staff.py add <username>
+# without Docker:
+python backend/src/staff.py add <username>
+```
+The same command has `reset-password`, `deactivate`, `activate` and `list`.
+
+**Members** get their first password when staff register them, and can change it or use Forgot Password. The sample members have no password: use Forgot Password with the test mailbox (`sam@example.com` for `324J79`).
+
+You are signed out after 30 minutes without activity, and when you refresh or close the tab. After 5 wrong passwords, wait 15 minutes.
+
+⚠️ **Before putting it online, set up HTTPS.** Without it, passwords travel unencrypted. The Docker setup only listens on your own computer.
+
 ### Step 4: Verify Setup (Optional)
 
 ```bash
@@ -916,6 +941,23 @@ Example:
 | days_issued | INT | - |
 | days_kept | INT | - |
 | penalty | INT | - |
+| issued_by | VARCHAR(30) | FK (staff) |
+| returned_by | VARCHAR(30) | FK (staff) |
+
+#### staff
+| Field | Type | Key |
+|-------|------|-----|
+| username | VARCHAR(30) | PRIMARY |
+| name | VARCHAR(50) | - |
+| password | VARCHAR(255) | - |
+| active | BOOLEAN | - |
+
+#### login_attempt
+| Field | Type | Key |
+|-------|------|-----|
+| account | VARCHAR(30) | PRIMARY |
+| attempts | INT | - |
+| started_at | DATETIME | - |
 
 #### password_reset
 | Field | Type | Key |

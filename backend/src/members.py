@@ -5,6 +5,7 @@ import datetime as dt
 import random
 from getpass import getpass
 
+from auth import TERMINAL, require_staff
 from backend_utils import SEPARATOR
 from mailer import MailError
 from passwords import PasswordReset, hash_password
@@ -43,8 +44,9 @@ class Member:
             if mid not in existing_ids:
                 return mid
     
-    def save(self):
+    def save(self, user):
         """Save member to database"""
+        require_staff(user)
         # The member row goes first: member_details refers to it. One commit saves both or neither.
         password_hash = hash_password(self.password)
         query1 = "insert into member values(%s, %s, %s, %s, %s);"
@@ -56,8 +58,9 @@ class Member:
         self.db.execute(query2, values2)
         self.db.commit()
     
-    def update_status(self, new_status):
+    def update_status(self, new_status, user):
         """Update member status"""
+        require_staff(user)
         query = "update member_details set status = %s where cust_id = %s;"
         self.db.execute(query, (new_status, self.member_id))
         self.db.commit()
@@ -105,7 +108,7 @@ class MemberManager:
         
         if ch.lower() == 'yes':
             try:
-                member.save()
+                member.save(TERMINAL)
             except ValueError as e:
                 print(e)
                 print(SEPARATOR)
@@ -128,13 +131,13 @@ class MemberManager:
         
         if ch == 1:
             member = Member(self.db, member_id=m_id)
-            member.update_status('active')
+            member.update_status('active', TERMINAL)
             print("Status of", m_id, "set to active")
             print(SEPARATOR)
             print()
         elif ch == 2:
             member = Member(self.db, member_id=m_id)
-            member.update_status('not active')
+            member.update_status('not active', TERMINAL)
             print("Status of", m_id, "set to not active")
             print(SEPARATOR)
             print()

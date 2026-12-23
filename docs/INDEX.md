@@ -50,7 +50,7 @@ Welcome to the Library Management System documentation! This guide will help you
 
 #### Understand the Frontend
 1. Read: [FRONTEND.md](FRONTEND.md) - Architecture section
-2. Explore: pages/ folder structure
+2. Explore: views/ folder structure
 3. Learn: How Streamlit pages work
 4. Modify: Add new features to frontend
 
@@ -96,7 +96,7 @@ library_manager/
 │
 ├── frontend/                    # Streamlit web application
 │   ├── dashboard.py            Main entry point
-│   ├── pages/                  Page modules
+│   ├── views/                  Page modules
 │   │   ├── dashboard.py
 │   │   ├── books.py
 │   │   ├── members.py
@@ -248,7 +248,7 @@ pip install -r requirements.txt
 
 ### Advanced
 1. Read: BACKEND.md (Database Schema)
-2. Study: Code in src/ and pages/
+2. Study: Code in src/ and views/
 3. Add: New page with custom query
 4. Optimize: Database performance
 
@@ -263,7 +263,7 @@ pip install -r requirements.txt
 - ✅ Documentation goes in docs/
 
 ### Adding Features
-- **New UI**: Create pages/new_feature.py
+- **New UI**: Create views/new_feature.py
 - **New Logic**: Add to backend/src/
 - **New Table**: Add a migration: `alembic revision -m "..."`
 - **New Docs**: Add to docs/ folder

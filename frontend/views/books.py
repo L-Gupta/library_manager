@@ -10,6 +10,7 @@ from datetime import date
 # Add src directory to path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'backend', 'src'))
 
+from auth import STAFF, NotAllowed
 from books import Book, BookManager
 from utils.database_helpers import get_all_books_data, get_available_books_for_issue
 
@@ -23,6 +24,10 @@ def show():
     db = st.session_state.get('db')
     if not db:
         st.error("Database connection not available")
+        return
+    
+    if st.session_state.user.role != STAFF:
+        view_all_books(db)
         return
     
     tab1, tab2, tab3 = st.tabs(["View All Books", "Add New Book", "Delete Book"])
@@ -93,9 +98,11 @@ def add_new_book(db):
             else:
                 try:
                     book = Book(db, book_id, book_name, author, genre, float(price), int(count))
-                    book.save()
+                    book.save(st.session_state.user)
                     st.success(f"✅ Book '{book_name}' added successfully!")
                     st.balloons()
+                except NotAllowed:
+                    raise
                 except Exception as e:
                     st.error(f"❌ Error adding book: {str(e)}")
 
@@ -114,9 +121,11 @@ def delete_book(db):
         if st.button("Delete Book", use_container_width=True, type="secondary"):
             try:
                 book = Book(db, book_id=book_to_delete)
-                book.delete()
+                book.delete(st.session_state.user)
                 st.success(f"✅ Book '{book_to_delete}' deleted successfully!")
                 st.rerun()
+            except NotAllowed:
+                raise
             except Exception as e:
                 st.error(f"❌ Error deleting book: {str(e)}")
     else:

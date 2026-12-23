@@ -120,9 +120,6 @@ class Database:
 
     def seed_sample_data(self):
         """Add made-up sample data, only to a completely empty library"""
-        # Imported here because passwords.py is not needed just to connect
-        from passwords import hash_password
-
         for table in ("book", "member", "member_details", "issue_and_return"):
             self.execute(f"SELECT 1 FROM {table} LIMIT 1")
             if self.fetchone():
@@ -138,11 +135,12 @@ class Database:
             ('324J79', 'Sam Sample', '1990-01-01', 'M', '5550100001'),
             ('268K04', 'Erin Example', '1992-02-02', 'F', '5550100002')
         """)
-        self.execute(
-            "INSERT INTO member_details (cust_id, mail_id, password, status) VALUES "
-            "('324J79', 'sam@example.com', %s, 'active'), ('268K04', 'erin@example.com', %s, 'active')",
-            (hash_password("example-only-1"), hash_password("example-only-2")),
-        )
+        # No passwords: published ones would let anyone in. Forgot Password sets one.
+        self.execute("""
+            INSERT INTO member_details (cust_id, mail_id, password, status) VALUES
+            ('324J79', 'sam@example.com', NULL, 'active'),
+            ('268K04', 'erin@example.com', NULL, 'active')
+        """)
         self.execute("""
             INSERT INTO issue_and_return
             (book_id, cust_id, date_of_issue, date_of_return, days_issued, days_kept, penalty) VALUES

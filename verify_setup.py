@@ -92,7 +92,8 @@ def check_database_tables():
         tables = cursor.fetchall()
         table_names = [table[0] for table in tables]
         
-        required_tables = ['book', 'member', 'member_details', 'issue_and_return', 'password_reset']
+        required_tables = ['book', 'member', 'member_details', 'issue_and_return', 'password_reset',
+                           'staff', 'login_attempt']
         
         missing = []
         for table in required_tables:
@@ -120,7 +121,7 @@ def main():
     all_checks_passed &= check_file_exists("backend/src", "backend/src/ directory")
     all_checks_passed &= check_file_exists("backend/sql", "backend/sql/ directory")
     all_checks_passed &= check_file_exists("frontend", "frontend/ directory")
-    all_checks_passed &= check_file_exists("frontend/pages", "frontend/pages/ directory")
+    all_checks_passed &= check_file_exists("frontend/views", "frontend/views/ directory")
     all_checks_passed &= check_file_exists("frontend/utils", "frontend/utils/ directory")
     all_checks_passed &= check_file_exists("docs", "docs/ directory")
     
@@ -140,7 +141,7 @@ def main():
     # Check backend modules
     print(f"\n{YELLOW}Checking Backend Modules...{RESET}")
     modules = ['main.py', 'database.py', 'books.py', 'members.py', 'issue_return.py', 'stats.py', 'backend_utils.py',
-               'passwords.py', 'mailer.py']
+               'passwords.py', 'mailer.py', 'auth.py', 'staff.py']
     for module in modules:
         all_checks_passed &= check_file_exists(f"backend/src/{module}", f"backend/src/{module}")
     
@@ -148,9 +149,10 @@ def main():
     print(f"\n{YELLOW}Checking Frontend Modules...{RESET}")
     all_checks_passed &= check_file_exists("frontend/utils/config.py", "frontend/utils/config.py")
     all_checks_passed &= check_file_exists("frontend/utils/database_helpers.py", "frontend/utils/database_helpers.py")
-    pages = ['dashboard.py', 'books.py', 'members.py', 'transactions.py', 'statistics.py']
+    pages = ['login.py', 'dashboard.py', 'books.py', 'members.py', 'transactions.py', 'statistics.py',
+             'my_loans.py', 'account.py']
     for page in pages:
-        all_checks_passed &= check_file_exists(f"frontend/pages/{page}", f"frontend/pages/{page}")
+        all_checks_passed &= check_file_exists(f"frontend/views/{page}", f"frontend/views/{page}")
     
     # Check documentation
     print(f"\n{YELLOW}Checking Documentation...{RESET}")

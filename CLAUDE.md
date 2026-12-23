@@ -2,7 +2,7 @@
 
 A library management system for books, members, loans and late fees, with a Streamlit dashboard and a command-line version.
 
-For library staff. They add books, register members, issue and return books, and see statistics. Both versions use the
+For library staff and members. Staff add books, register members, issue and return books, and see statistics. Members see the books and their own loans. Both versions use the
 same MySQL database.
 
 ## Commands
@@ -97,4 +97,5 @@ what happened. If you're unsure a decision was final, mark it `Proposed`.
 - A loan touches two tables: `issue_and_return` and the count in `book`. Change both or neither.
 - The fee rules are in `backend/src/backend_utils.py` only: 100 for the first week late, then 20 a day.
 - Change tables only with a new migration in `backend/migrations/versions/`. Never edit one that is on `main`.
+- Every function that changes data takes the acting `User` and calls `require_staff`. See `backend/src/auth.py`.
 - Never store, print or log a member password or a reset code.

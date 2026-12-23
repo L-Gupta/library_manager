@@ -1,6 +1,6 @@
 # Feature: Login
 
-**Branch:** feat/login  **Status:** draft  **Updated:** 2026-12-23
+**Branch:** feat/login  **Status:** implemented  **Updated:** 2026-12-23
 
 ## Problem
 
@@ -172,27 +172,27 @@ Migration `0003_login.py`:
 
 In `tests/test_auth.py` unless noted.
 
-- [ ] `test_staff_and_member_can_log_in`: right password gives the right role; names ignore case and outer spaces
-- [ ] `test_every_failure_returns_none`: unknown, wrong password, suspended, deactivated, and no password
-- [ ] `test_sixth_attempt_is_blocked_even_with_the_right_password`, and it works again when `started_at` is 15 minutes old
-- [ ] `test_unknown_names_are_not_recorded`
-- [ ] `test_password_reset_ends_a_block`
-- [ ] `test_change_password`: needs the current one, and makes `still_valid` false for the old hash
-- [ ] `test_members_and_nobody_cannot_write`: each listed function raises `NotAllowed` for a member and for `None`, and changes no row
-- [ ] `test_member_loans_shows_only_own`
-- [ ] `test_loans.py::test_issue_is_all_or_nothing`: last copy, unknown book, unknown member
-- [ ] `test_loans.py::test_loans_record_who_handled_them`
-- [ ] `test_loans.py::test_two_people_cannot_issue_the_last_copy`: two connections at once
-- [ ] `test_migrations.py`: both older layouts still end up equal to a new database, and sample passwords become `NULL`
-- [ ] `test_staff_command.py`: every command, and each failure exits 1 with nothing changed
-- [ ] `test_dashboard.py::test_nothing_shows_without_login`: only the login view, no menu
-- [ ] `test_dashboard.py::test_menu_matches_role`
-- [ ] `test_dashboard.py::test_suspended_member_is_signed_out`, and `test_idle_user_is_signed_out`
-- [ ] `test_dashboard.py::test_log_out_clears_the_session`: `user`, `stored_hash`, `last_seen` and a planted key are gone, `db` is not
-- [ ] `test_dashboard.py::test_member_books_page_is_read_only`: the list shows, with no Add or Delete
-- [ ] `test_dashboard.py::test_staff_views_refuse_members`: each staff-only `show()` raises `NotAllowed`
-- [ ] `test_dashboard.py::test_lost_database_shows_no_page`: in an open session, with `connect` made to fail
-- [ ] The existing tests pass, with the new `user` argument where a function needs it, and the dashboard ones signed in as staff
+- [x] `test_staff_and_member_can_log_in`: right password gives the right role; names ignore case and outer spaces
+- [x] `test_every_failure_returns_none`: unknown, wrong password, suspended, deactivated, and no password
+- [x] `test_sixth_attempt_is_blocked_even_with_the_right_password`, and it works again when `started_at` is 15 minutes old
+- [x] `test_unknown_names_are_not_recorded`
+- [x] `test_password_reset_ends_a_block`
+- [x] `test_change_password`: needs the current one, and makes `still_valid` false for the old hash
+- [x] `test_members_and_nobody_cannot_write`: each listed function raises `NotAllowed` for a member and for `None`, and changes no row
+- [x] `test_member_loans_shows_only_own`
+- [x] `test_loans.py::test_issue_is_all_or_nothing`: last copy, unknown book, unknown member
+- [x] `test_loans.py::test_loans_record_who_handled_them`
+- [x] `test_loans.py::test_two_people_cannot_issue_the_last_copy`: two connections at once
+- [x] `test_migrations.py`: both older layouts still end up equal to a new database, and sample passwords become `NULL`
+- [x] `test_staff_command.py`: every command, and each failure exits 1 with nothing changed
+- [x] `test_dashboard.py::test_nothing_shows_without_login`: only the login view, no menu
+- [x] `test_dashboard.py::test_menu_matches_role`
+- [x] `test_dashboard.py::test_suspended_member_is_signed_out`, and `test_idle_user_is_signed_out`
+- [x] `test_dashboard.py::test_log_out_clears_the_session`: `user`, `stored_hash`, `last_seen` and a planted key are gone, `db` is not
+- [x] `test_dashboard.py::test_member_books_page_is_read_only`: the list shows, with no Add or Delete
+- [x] `test_dashboard.py::test_staff_views_refuse_members`: each staff-only `show()` raises `NotAllowed`
+- [x] `test_dashboard.py::test_lost_database_shows_no_page`: in an open session, with `connect` made to fail
+- [x] The existing tests pass, with the new `user` argument where a function needs it, and the dashboard ones signed in as staff
 
 ## Alternatives
 

@@ -58,8 +58,8 @@ Milestones in order, each one a usable step toward the goal. Features inside are
 - **Correct loan history** · slug: `loan-history` · status: done · depends on: `env-config`
 - **Hashed member passwords, and reset by email** · slug: `password-hashing` · status: done · depends on: `env-config`
 - **Automated tests** · slug: `tests` · status: done · depends on: `env-config`
-- **Login** · slug: `login` · status: paused · depends on: `password-hashing`
-  - Staff and member roles. Spec: `docs/specs/login.md`, passed two goldfish tests. Waiting for the user to approve building it. Covers T-08 and T-09.
+- **Login with staff and member roles** · slug: `login` · status: done · depends on: `password-hashing`
+  - Spec: `docs/specs/login.md`. Covers T-08 and T-09.
 
 ## Later
 

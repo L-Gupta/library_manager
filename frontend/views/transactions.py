@@ -9,11 +9,13 @@ from utils.database_helpers import (
     get_available_books_for_issue, get_issued_books_for_return,
     get_transaction_history
 )
-from issue_return import LoanError, return_loan
+from auth import NotAllowed, require_staff
+from issue_return import LoanError, issue_loan, return_loan
 
 
 def show():
     """Display transactions page"""
+    require_staff(st.session_state.get("user"))
     st.title("🔄 Transactions")
     st.markdown("---")
     
@@ -70,17 +72,13 @@ def issue_book(db):
                 st.error("❌ Please fill in all fields.")
             else:
                 try:
-                    query = "INSERT INTO issue_and_return (book_id, cust_id, date_of_issue, days_issued) VALUES(%s, %s, %s, %s);"
-                    db.execute(query, (book_id, member_id, issue_date, int(days_issued)))
-                    db.commit()
-                    
-                    # Update book count
-                    query_update = "UPDATE book SET count = count - 1 WHERE book_id = %s;"
-                    db.execute(query_update, (book_id,))
-                    db.commit()
-                    
+                    issue_loan(db, member_id, book_id, issue_date, int(days_issued), st.session_state.user)
                     st.success(f"✅ Book issued successfully to member {member_id}!")
                     st.balloons()
+                except NotAllowed:
+                    raise
+                except LoanError as e:
+                    st.error(f"❌ {e}")
                 except Exception as e:
                     st.error(f"❌ Error issuing book: {str(e)}")
 
@@ -113,12 +111,14 @@ def return_book(db):
                 st.error("❌ Please fill in all fields.")
             else:
                 try:
-                    days_kept, fine = return_loan(db, member_id, book_id, return_date)
+                    days_kept, fine = return_loan(db, member_id, book_id, return_date, st.session_state.user)
                     st.success(f"✅ Book returned successfully!")
                     st.info(f"Days Kept: {days_kept} | Fine: ₹{fine}")
                     st.balloons()
                 except LoanError as e:
                     st.error(f"❌ {e}")
+                except NotAllowed:
+                    raise
                 except Exception as e:
                     st.error(f"❌ Error processing return: {str(e)}")
 

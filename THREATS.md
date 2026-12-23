@@ -30,17 +30,17 @@ None.
 - **Problem:** It says "production ready" and lists search and connection pooling, which the app doesn't have
 - **Fix:** Describe what exists
 
-### T-08: The dashboard has no login
-- **Found:** 2026-12-23, on fix/accounts-loans-setup (already on main)
-- **Location:** `frontend/app.py`
-- **Problem:** Anyone who can open it can read and change everything. LOW only because Docker makes it reachable from the same computer alone. It becomes HIGH before any deployment
-- **Fix:** Add a staff login
+### T-10: Someone can block an account on purpose
+- **Found:** 2026-12-23, on feat/login
+- **Location:** `backend/src/auth.py`
+- **Problem:** Anyone who knows a username or member ID can keep it blocked by typing wrong passwords. Accepted in the spec: Forgot Password or `staff.py reset-password` ends a block
+- **Fix:** If it happens, also limit attempts per network address
 
-### T-09: Issuing a book saves in two steps
-- **Found:** 2026-12-23, on fix/accounts-loans-setup (already on main)
-- **Location:** `frontend/pages/transactions.py`, `backend/src/issue_return.py`
-- **Problem:** The loan is saved before the book count. If the second step fails, the count is wrong
-- **Fix:** Save both with one commit, in one function that both versions use, like `return_loan`
+### T-11: No HTTPS
+- **Found:** 2026-12-23, on feat/login
+- **Location:** deployment
+- **Problem:** Passwords travel unencrypted. LOW only because Docker listens on this computer alone. HIGH before any deployment
+- **Fix:** Put it behind HTTPS
 
 ## Fixed
 
@@ -52,3 +52,5 @@ One line each: `- T-01: <short title>`
 - T-04: Member passwords are stored as plain text
 - T-05: Sample data should be invented
 - T-06: The command-line return fails without a loan
+- T-08: The dashboard has no login
+- T-09: Issuing a book saves in two steps
