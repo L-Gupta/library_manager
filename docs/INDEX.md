@@ -134,7 +134,7 @@ library_manager/
 
 ### Backend Stack
 - **Language**: Python 3.7+
-- **Database**: MySQL 5.7+
+- **Database**: MySQL 8.0.16+
 - **Architecture**: Object-Oriented (classes)
 - **Pattern**: Manager + Entity classes
 - **Transactions**: MySQL transactions with rollback

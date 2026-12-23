@@ -153,7 +153,7 @@ alembic upgrade head
 
 The app adds made-up sample data the first time it starts with an empty database.
 
-**Upgrading an older copy:** back it up first, for example `mysqldump -u root -p project > backup.sql`. Then set `DB_NAME` in `.env` to your existing database (older versions used `project`) and run `alembic upgrade head`. Your data stays, and plain text passwords become hashes. If some rows don't fit, it lists them and changes nothing.
+**Upgrading an older copy:** back it up first, for example `mysqldump -u root -p project > backup.sql`. Then set `DB_NAME` in `.env` to your existing database (older versions used `project`), use a `DB_USER` that can reach it, and run `alembic upgrade head`. Your data stays, and plain text passwords become hashes. If some rows don't fit, it lists them and changes nothing.
 
 ### Step 3: Configure Database Credentials
 
