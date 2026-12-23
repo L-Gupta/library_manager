@@ -5,6 +5,42 @@ import datetime as dt
 from backend_utils import SEPARATOR, calculate_days, calculate_penalty
 
 
+class LoanError(Exception):
+    """The book can't be returned. The message says why."""
+
+
+def return_loan(db, member_id, book_id, return_date):
+    """Close one open loan and put the copy back on the shelf.
+
+    Only that loan changes, never earlier loans of the same book. If the member has the same book
+    out twice, the older loan is closed first. Returns (days kept, late fee).
+    """
+    db.execute(
+        "select issue_id, date_of_issue, days_issued from issue_and_return "
+        "where book_id = %s and cust_id = %s and date_of_return is null "
+        "order by date_of_issue, issue_id limit 1 for update;",
+        (book_id, member_id),
+    )
+    loan = db.fetchone()
+    if not loan:
+        db.rollback()
+        raise LoanError("This member doesn't have this book on loan")
+    issue_id, issue_date, days_issued = loan
+    if return_date < issue_date:
+        db.rollback()
+        raise LoanError(f"The return date is before the book was issued ({issue_date})")
+
+    days_kept = calculate_days(issue_date, return_date)
+    fine = calculate_penalty(issue_date, return_date, days_issued) or 0
+    db.execute(
+        "update issue_and_return set date_of_return = %s, days_kept = %s, penalty = %s where issue_id = %s;",
+        (return_date, days_kept, fine, issue_id),
+    )
+    db.execute("update book set count = count + 1 where book_id = %s;", (book_id,))
+    db.commit()
+    return days_kept, fine
+
+
 class BookTransaction:
     """Handles book issue and return transactions"""
     
@@ -67,35 +103,14 @@ class BookTransaction:
         member_id = input("Enter your membership ID:.....")
         book_id = input("Enter book ID:.....")
         
-        # Update return date
-        query = "update issue_and_return set date_of_return = %s where book_id = %s and cust_id = %s;"
-        self.db.execute(query, (return_date, book_id, member_id))
-        self.db.commit()
-        
-        # Get issue details
-        query = "select date_of_issue, days_issued from issue_and_return where book_id = %s and cust_id = %s and date_of_return = %s;"
-        self.db.execute(query, (book_id, member_id, return_date))
-        result = self.db.fetchall()
-        
-        if result:
-            issue_date = result[0][0]
-            issue_days = result[0][1]
-        
         print()
-        
-        # Calculate penalty and days kept
-        fine = calculate_penalty(issue_date, return_date, issue_days)
-        days_kept = calculate_days(issue_date, return_date)
-        
-        # Update transaction record
-        query = "update issue_and_return set days_kept = %s, penalty = %s where cust_id = %s and book_id = %s;"
-        self.db.execute(query, (days_kept, fine, member_id, book_id))
-        self.db.commit()
-        
-        # Update book count
-        query = "update book set count = count + 1 where book_id = %s;"
-        self.db.execute(query, (book_id,))
-        self.db.commit()
+        try:
+            days_kept, fine = return_loan(self.db, member_id, book_id, return_date)
+        except LoanError as e:
+            print(e)
+            print(SEPARATOR)
+            print()
+            return
         
         print("Book returned successfully")
         print("You kept the book for", days_kept, "days")

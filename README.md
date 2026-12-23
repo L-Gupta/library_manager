@@ -75,7 +75,7 @@ library_manager/
 │   └── utils.py                    Helper functions & constants
 │
 └── sql/                            🗄️ Database Schema
-    └── schema.sql                  4 normalized tables with sample data
+    └── create_database.sql         Creates the database and its account
 ```
 
 ## 🛠️ Technology Stack
@@ -84,10 +84,10 @@ library_manager/
 |-----------|-----------|---------|
 | **Backend Language** | Python | 3.7+ |
 | **Web Framework** | Streamlit | 1.28.1+ |
-| **Database** | MySQL | 5.7+ |
+| **Database** | MySQL | 8.0.16+ |
 | **Data Processing** | Pandas | 2.1.3+ |
 | **Visualization** | Plotly | 5.18.0+ |
-| **DB Connector** | mysql-connector-python | 8.2.0+ |
+| **DB Connector** | mysql-connector-python | 8.3.0 |
 | **Architecture** | OOP with Manager Pattern | - |
 
 ---
@@ -96,7 +96,7 @@ library_manager/
 
 ✅ **System Requirements:**
 - Python 3.7 or higher
-- MySQL Server 5.7+ (running)
+- MySQL Server 8.0.16+ (running)
 - pip (Python package manager)
 - 100 MB free disk space
 
@@ -112,8 +112,10 @@ library_manager/
 # 1️⃣ Install dependencies
 pip install -r requirements.txt
 
-# 2️⃣ Initialize database (one time only)
-mysql -u root -p project < sql/schema.sql
+# 2️⃣ Create the database and its tables (first copy .env.example to .env and set the passwords,
+#    with the same DB_PASSWORD in backend/sql/create_database.sql)
+mysql -u root -p < backend/sql/create_database.sql
+alembic upgrade head
 
 # 3️⃣ Run the dashboard
 streamlit run frontend\app.py
@@ -139,23 +141,19 @@ This installs 4 packages:
 
 ### Step 2: Setup MySQL Database
 
-**Create Database:**
+**Create the database and the app's own account.** Replace `change_me` in `backend/sql/create_database.sql` with your `DB_PASSWORD`, then:
 ```bash
-mysql -u root -p
+mysql -u root -p < backend/sql/create_database.sql
 ```
 
-Then paste:
-```sql
-CREATE DATABASE project;
-USE project;
-```
-
-**Initialize Schema & Sample Data:**
+**Create the tables** (after filling in `.env`, see the next step):
 ```bash
-mysql -u root -p project < sql/schema.sql
+alembic upgrade head
 ```
 
-This creates 4 tables and loads sample data.
+The app adds made-up sample data the first time it starts with an empty database.
+
+**Upgrading an older copy:** back it up first, for example `mysqldump -u root -p project > backup.sql`. Then set `DB_NAME` in `.env` to your existing database (older versions used `project`) and run `alembic upgrade head`. Your data stays, and plain text passwords become hashes. If some rows don't fit, it lists them and changes nothing.
 
 ### Step 3: Configure Database Credentials
 
@@ -168,23 +166,30 @@ cp .env.example .env
 ```
 DB_HOST=localhost
 DB_PORT=3306
-DB_USER=root
-DB_PASSWORD=your_mysql_password
-DB_NAME=project
+DB_NAME=library_manager
+DB_USER=library_app
+DB_PASSWORD=change_me
+DB_ROOT_PASSWORD=change_me_too
 ```
 
 `.env` is git-ignored and is read automatically by `backend/src/database.py` (via `python-dotenv`), which both the CLI and the dashboard use. Never commit real credentials.
 
 ### Alternative: Run with Docker
 
-Runs the dashboard and a MySQL 8.0 server together; no local MySQL install needed.
+Runs the dashboard, a MySQL 8.4 server and a test mailbox together; no local MySQL install needed.
 
 ```bash
-cp .env.example .env    # set DB_PASSWORD (keep DB_USER=root for Docker)
+cp .env.example .env    # then replace every change_me
 docker compose up --build
 ```
 
-The dashboard is served at `http://localhost:8501`. Tables and sample data are created automatically on first start, and MySQL data persists in the `mysql_data` volume.
+| Container | What it is | Open |
+|---|---|---|
+| `library-manager-app` | The dashboard | http://localhost:8501 |
+| `library-manager-db` | MySQL | - |
+| `library-manager-mail` | Test mailbox for password reset codes | http://localhost:8025 |
+
+The tables are created or upgraded at every start, and the data stays in the `mysql_data` volume. MySQL reads the passwords only when it first creates that volume. To change them later, change them in MySQL too, or start over with `docker compose down --volumes`, which deletes all data.
 
 ### Step 4: Verify Setup (Optional)
 
@@ -462,13 +467,13 @@ PRIMARY KEY: cust_id (VARCHAR, Foreign Key → member.cust_id)
 Columns:
 - cust_id: Links to member
 - mail_id: Email address
-- password: Login password
+- password: Argon2 hash of the password
 - status: Active/Inactive/Suspended
 ```
 
 #### 4. `issue_and_return` Table
 ```sql
-PRIMARY KEY: (book_id, cust_id, date_of_issue) - Composite Key
+PRIMARY KEY: issue_id (INT, auto-generated)
 Foreign Keys:
 - book_id → book.book_id
 - cust_id → member.cust_id
@@ -681,7 +686,8 @@ Examples:
 - ✅ Foreign key constraints enforce referential integrity
 - ✅ Transaction rollback on errors
 - ✅ Database connection pooling
-- ✅ Password storage (hashed in production)
+- ✅ Member passwords hashed with Argon2
+- ✅ Forgotten passwords reset with a code sent by email (15 minutes, 5 tries)
 
 ---
 
@@ -692,20 +698,21 @@ Examples:
 ```bash
 pip install -r requirements.txt
 # or
-pip install mysql-connector-python==8.2.0
+pip install mysql-connector-python==8.3.0
 ```
 
-### Issue: "Access denied for user 'root'@'localhost'"
+### Issue: "Access denied for user 'library_app'@'localhost'"
 **Solution:**
 1. Check MySQL is running
 2. Verify `DB_PASSWORD` in `.env`
 3. Update credentials if changed
 4. Restart MySQL service
 
-### Issue: "Unknown database 'project'"
+### Issue: "Unknown database" or "The database is on version ..."
 **Solution:**
 ```bash
-mysql -u root -p project < sql/schema.sql
+mysql -u root -p < backend/sql/create_database.sql    # only if the database is missing
+alembic upgrade head
 ```
 
 ### Issue: "Streamlit not found"
@@ -788,7 +795,7 @@ streamlit run dashboard.py
 
 For issues, questions, or feature requests:
 1. Check [SETUP_GUIDE.md](SETUP_GUIDE.md) for troubleshooting
-2. Review database logs in `sql/schema.sql`
+2. Check the database version with `alembic current`
 3. Verify all dependencies with `verify_setup.py`
 
 ---
@@ -804,7 +811,7 @@ This project is created for educational and personal library management purposes
 - [ ] Python 3.7+ installed
 - [ ] MySQL Server installed and running
 - [ ] Dependencies installed: `pip install -r requirements.txt`
-- [ ] Database initialized: `mysql -u root -p project < sql/schema.sql`
+- [ ] Database up to date: `alembic upgrade head`
 - [ ] Database credentials set in `.env`
 - [ ] Dashboard runs: `streamlit run dashboard.py`
 - [ ] Can access: `http://localhost:8501`
@@ -875,39 +882,49 @@ Example:
 | Field | Type | Key |
 |-------|------|-----|
 | book_id | VARCHAR(10) | PRIMARY |
-| book_name | VARCHAR(50) | - |
-| author | VARCHAR(20) | - |
-| genre | VARCHAR(10) | - |
-| price | VARCHAR(7) | - |
+| book_name | VARCHAR(100) | - |
+| author | VARCHAR(50) | - |
+| genre | VARCHAR(30) | - |
+| price | DECIMAL(7,2) | - |
 | count | INT | - |
 
 #### member
 | Field | Type | Key |
 |-------|------|-----|
-| cust_id | INT | PRIMARY |
-| cust_name | VARCHAR(20) | - |
-| DOB | DATE | - |
+| cust_id | VARCHAR(10) | PRIMARY |
+| cust_name | VARCHAR(50) | - |
+| dob | DATE | - |
 | gender | CHAR(1) | - |
-| contact | INT | - |
+| contact | VARCHAR(15) | - |
 
 #### member_details
 | Field | Type | Key |
 |-------|------|-----|
-| cust_id | INT | PRIMARY/FK |
-| mail_id | VARCHAR(30) | - |
-| password | VARCHAR(20) | - |
-| status | VARCHAR(10) | - |
+| cust_id | VARCHAR(10) | PRIMARY/FK |
+| mail_id | VARCHAR(50) | UNIQUE |
+| password | VARCHAR(255) | - |
+| status | VARCHAR(15) | - |
 
 #### issue_and_return
 | Field | Type | Key |
 |-------|------|-----|
+| issue_id | INT | PRIMARY |
 | book_id | VARCHAR(10) | FK |
-| cust_id | INT | FK |
+| cust_id | VARCHAR(10) | FK |
 | date_of_issue | DATE | - |
 | date_of_return | DATE | - |
 | days_issued | INT | - |
 | days_kept | INT | - |
 | penalty | INT | - |
+
+#### password_reset
+| Field | Type | Key |
+|-------|------|-----|
+| cust_id | VARCHAR(10) | PRIMARY/FK |
+| code_hash | VARCHAR(255) | - |
+| created_at | DATETIME | - |
+| expires_at | DATETIME | - |
+| attempts | INT | - |
 
 ## 🏗️ Class Architecture
 
@@ -955,9 +972,10 @@ All database settings come from a `.env` file in the root directory (see `.env.e
 ```
 DB_HOST=localhost
 DB_PORT=3306
-DB_USER=root
-DB_PASSWORD=your_mysql_password
-DB_NAME=project
+DB_NAME=library_manager
+DB_USER=library_app
+DB_PASSWORD=change_me
+DB_ROOT_PASSWORD=change_me_too
 ```
 
 ### Custom Settings

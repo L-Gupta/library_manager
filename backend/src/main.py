@@ -36,6 +36,7 @@ class LibraryManager:
             print("8. Display all members")
             print("9. Display all issued books and their owners")
             print("10. Show statistics")
+            print("11. Reset a forgotten password")
             print("Enter anything else to exit program.")
             
             try:
@@ -76,6 +77,9 @@ class LibraryManager:
             elif choice == 10:
                 print("x--------------------x--------------------STATISTICS--------------------x--------------------x")
                 self.statistics.show_statistics_menu()
+            elif choice == 11:
+                print("x--------------------x--------------------FORGOTTEN PASSWORD--------------------x--------------------x")
+                self.member_manager.reset_forgotten_password()
             else:
                 self.db.close()
                 print("x--------------------x--------------------x--------------------THANK YOU--------------------x--------------------x--------------------x")

@@ -78,9 +78,10 @@ cp .env.example .env
 ```
 DB_HOST=localhost
 DB_PORT=3306
-DB_USER=root
-DB_PASSWORD=your_mysql_password
-DB_NAME=project
+DB_NAME=library_manager
+DB_USER=library_app
+DB_PASSWORD=change_me
+DB_ROOT_PASSWORD=change_me_too
 ```
 
 `.env` is git-ignored and is read automatically by `backend/src/database.py` (via `python-dotenv`), which both the CLI and the dashboard use. Never commit real credentials.
@@ -543,8 +544,7 @@ pip install streamlit==1.28.1
 ✅ Date range validation
 
 ### Password Security
-⚠️ Current: Stored in plain text
-🔒 Recommended: Hash passwords before storage (future improvement)
+✅ Hashed with Argon2, and reset by email code (Members page, Forgot Password tab)
 
 ---
 

@@ -116,7 +116,7 @@ library_manager/
 │   │   ├── stats.py            Analytics
 │   │   └── utils.py            Helpers
 │   └── sql/
-│       └── schema.sql          Database schema
+│       └── create_database.sql Database and account
 │
 └── requirements.txt            Python dependencies
 ```
@@ -191,7 +191,7 @@ python main.py
 
 ### Initialize Database
 ```bash
-mysql -u root -p project < backend/sql/schema.sql
+alembic upgrade head
 ```
 
 ### Install Dependencies
@@ -265,7 +265,7 @@ pip install -r requirements.txt
 ### Adding Features
 - **New UI**: Create pages/new_feature.py
 - **New Logic**: Add to backend/src/
-- **New Table**: Update backend/sql/schema.sql
+- **New Table**: Add a migration: `alembic revision -m "..."`
 - **New Docs**: Add to docs/ folder
 
 ### Best Practices

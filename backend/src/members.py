@@ -3,7 +3,11 @@ Member management module for Library Manager
 """
 import datetime as dt
 import random
+from getpass import getpass
+
 from backend_utils import SEPARATOR
+from mailer import MailError
+from passwords import PasswordReset, hash_password
 
 
 class Member:
@@ -42,12 +46,13 @@ class Member:
     def save(self):
         """Save member to database"""
         # The member row goes first: member_details refers to it. One commit saves both or neither.
+        password_hash = hash_password(self.password)
         query1 = "insert into member values(%s, %s, %s, %s, %s);"
         values1 = (self.member_id, self.name, self.dob, self.gender, self.contact)
         self.db.execute(query1, values1)
         
         query2 = "insert into member_details values(%s, %s, %s, %s);"
-        values2 = (self.member_id, self.email, self.password, self.status)
+        values2 = (self.member_id, self.email, password_hash, self.status)
         self.db.execute(query2, values2)
         self.db.commit()
     
@@ -84,7 +89,7 @@ class MemberManager:
         gender = input("Enter your gender (M,F,O):.....")
         contact = int(input("Enter your mobile number:....."))
         email = input("Enter your mail id:....")
-        password = input("Enter a password:.....")
+        password = getpass("Enter a password (at least 8 characters, not shown):.....")
         
         member_id = Member.generate_unique_id(self.db)
         member = Member(self.db, member_id, name.title(), dob, gender.upper(), contact, email, password)
@@ -92,14 +97,20 @@ class MemberManager:
         print()
         print("Your member ID is", member_id)
         print()
-        print("Your account details are", (member_id, email, password, 'active'))
+        print("Your account details are", (member_id, email, 'active'))
         print("Your personal details are", (member_id, name.title(), dob, gender.upper(), contact))
         print("1. To confirm details, enter 'yes' ")
         print("2. To exit, enter anything else")
         ch = input("Do you confirm?\n")
         
         if ch.lower() == 'yes':
-            member.save()
+            try:
+                member.save()
+            except ValueError as e:
+                print(e)
+                print(SEPARATOR)
+                print()
+                return
             print("Customer successfully registered")
             print(SEPARATOR)
             print()
@@ -131,6 +142,25 @@ class MemberManager:
             print("Please enter a valid choice")
             print(SEPARATOR)
             print()
+    
+    def reset_forgotten_password(self):
+        """Email a member a code and let them choose a new password"""
+        member_id = input("Enter your membership ID:.....")
+        email = input("Enter your mail id:.....")
+        reset = PasswordReset(self.db)
+        try:
+            reset.request_code(member_id, email)
+            print("If the ID and email belong together, a code is on its way.")
+            code = input("Enter the code:.....")
+            password = getpass("Enter a new password (at least 8 characters, not shown):.....")
+            if reset.set_password(member_id, code, password):
+                print("Your password has been changed")
+            else:
+                print("That code is wrong or has expired. Ask for a new one.")
+        except (MailError, ValueError) as e:
+            print(e)
+        print(SEPARATOR)
+        print()
     
     def display_all_members(self):
         """Display all library members"""

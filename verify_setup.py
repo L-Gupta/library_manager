@@ -63,11 +63,11 @@ def check_python_package(package_name, module_name=None):
 def get_db_params():
     """Read MySQL connection parameters from the environment / .env"""
     return {
-        "host": os.getenv("DB_HOST", "localhost"),
-        "port": int(os.getenv("DB_PORT", "3306")),
-        "user": os.getenv("DB_USER", "root"),
+        "host": os.getenv("DB_HOST") or "localhost",
+        "port": int(os.getenv("DB_PORT") or 3306),
+        "user": os.getenv("DB_USER") or "library_app",
         "password": os.getenv("DB_PASSWORD", ""),
-        "database": os.getenv("DB_NAME", "project"),
+        "database": os.getenv("DB_NAME") or "library_manager",
     }
 
 def check_mysql_connection():
@@ -92,7 +92,7 @@ def check_database_tables():
         tables = cursor.fetchall()
         table_names = [table[0] for table in tables]
         
-        required_tables = ['book', 'member', 'member_details', 'issue_and_return']
+        required_tables = ['book', 'member', 'member_details', 'issue_and_return', 'password_reset']
         
         missing = []
         for table in required_tables:
@@ -129,7 +129,8 @@ def main():
     all_checks_passed &= check_file_exists("frontend/app.py", "frontend/app.py (main router)")
     all_checks_passed &= check_file_exists("requirements.txt", "requirements.txt")
     all_checks_passed &= check_file_exists("README.md", "README.md")
-    all_checks_passed &= check_file_exists("backend/sql/schema.sql", "backend/sql/schema.sql")
+    all_checks_passed &= check_file_exists("alembic.ini", "alembic.ini")
+    all_checks_passed &= check_file_exists("backend/migrations", "backend/migrations/ directory")
     all_checks_passed &= check_file_exists(".env.example", ".env.example")
     if Path(".env").exists():
         check_mark(".env exists")
@@ -138,7 +139,8 @@ def main():
     
     # Check backend modules
     print(f"\n{YELLOW}Checking Backend Modules...{RESET}")
-    modules = ['main.py', 'database.py', 'books.py', 'members.py', 'issue_return.py', 'stats.py', 'backend_utils.py']
+    modules = ['main.py', 'database.py', 'books.py', 'members.py', 'issue_return.py', 'stats.py', 'backend_utils.py',
+               'passwords.py', 'mailer.py']
     for module in modules:
         all_checks_passed &= check_file_exists(f"backend/src/{module}", f"backend/src/{module}")
     
@@ -163,6 +165,8 @@ def main():
     all_checks_passed &= check_python_package("plotly")
     all_checks_passed &= check_python_package("mysql-connector-python", "mysql.connector")
     all_checks_passed &= check_python_package("python-dotenv", "dotenv")
+    all_checks_passed &= check_python_package("alembic")
+    all_checks_passed &= check_python_package("argon2-cffi", "argon2")
     
     # Check Python version
     print(f"\n{YELLOW}Checking Python Version...{RESET}")

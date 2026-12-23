@@ -7,9 +7,7 @@ SEPARATOR = "x--------------------x--------------------x--------------------x---
 
 def calculate_days(issue_date, return_date):
     """Calculate the number of days between issue and return"""
-    delta = str(return_date - issue_date)
-    days = int(delta.split()[0])
-    return days
+    return (return_date - issue_date).days
 
 
 def calculate_penalty(issue_date, return_date, issue_days):

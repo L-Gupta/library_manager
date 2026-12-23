@@ -6,7 +6,7 @@ The backend is built with **Python** and **MySQL**, providing the core business 
 
 **Location**: `backend/`  
 **Language**: Python 3.7+  
-**Database**: MySQL 5.7+  
+**Database**: MySQL 8.0.16+  
 
 ---
 
@@ -26,7 +26,7 @@ backend/
 │   └── utils.py                  # Helper functions & constants (30 lines)
 │
 └── sql/                          # Database schema
-    └── schema.sql                # Tables & sample data
+    └── create_database.sql       # Creates the database and its account
 ```
 
 ### Design Pattern
@@ -47,7 +47,7 @@ backend/
 ```bash
 # Required
 Python 3.7+
-MySQL Server 5.7+
+MySQL Server 8.0.16+
 pip (Python package manager)
 
 # Verify installations
@@ -66,7 +66,7 @@ pip install -r requirements.txt
 ```
 
 This installs:
-- `mysql-connector-python==8.2.0` - MySQL driver
+- `mysql-connector-python==8.3.0` - MySQL driver
 
 #### 2. Verify MySQL Server
 
@@ -81,30 +81,21 @@ mysql -u root -p
 mysql -u root -p
 ```
 
-#### 3. Create Database
+#### 3 and 4. Create the Database and Tables
 
+**Create the database and the app's own account.** Replace `change_me` in `backend/sql/create_database.sql` with your `DB_PASSWORD`, then:
 ```bash
-mysql -u root -p
+mysql -u root -p < backend/sql/create_database.sql
 ```
 
-In MySQL prompt:
-```sql
-CREATE DATABASE project;
-USE project;
-```
-
-#### 4. Initialize Schema
-
-From the **root directory**:
-
+**Create the tables** (after filling in `.env`, see the next step):
 ```bash
-mysql -u root -p project < backend/sql/schema.sql
+alembic upgrade head
 ```
 
-This creates:
-- ✅ 4 tables: book, member, member_details, issue_and_return
-- ✅ Proper relationships and constraints
-- ✅ Sample data for testing
+The app adds made-up sample data the first time it starts with an empty database.
+
+**Upgrading an older copy:** back it up first, for example `mysqldump -u root -p project > backup.sql`. Then set `DB_NAME` in `.env` to your existing database (older versions used `project`) and run `alembic upgrade head`. Your data stays, and plain text passwords become hashes. If some rows don't fit, it lists them and changes nothing.
 
 #### 5. Configure Database Connection
 
@@ -117,9 +108,10 @@ cp .env.example .env
 ```
 DB_HOST=localhost
 DB_PORT=3306
-DB_USER=root
-DB_PASSWORD=your_mysql_password
-DB_NAME=project
+DB_NAME=library_manager
+DB_USER=library_app
+DB_PASSWORD=change_me
+DB_ROOT_PASSWORD=change_me_too
 ```
 
 `.env` is git-ignored and is read automatically by `backend/src/database.py` (via `python-dotenv`), which both the CLI and the dashboard use. Never commit real credentials.
@@ -172,9 +164,9 @@ The frontend imports and uses backend classes.
 
 ```python
 class Database:
-    def __init__(self, host, user, password, database):
-        # Creates connection
-        self.connection = mysql.connector.connect(...)
+    def __init__(self, **overrides):
+        # Connects with the settings from .env, checks the tables are up to date,
+        # and adds sample data to an empty library
     
     def execute(self, query, params=None):
         # Executes SQL query
@@ -292,9 +284,10 @@ class BookTransaction:
     
     @staticmethod
     def return_book(db, book_id, member_id, return_date):
-        # 1. Get issue details
-        # 2. Calculate penalty
-        # 3. Update transaction with return date
+        # Calls return_loan(), which the dashboard uses too:
+        # 1. Find the oldest open loan of this book by this member
+        # 2. Calculate days kept and penalty
+        # 3. Update that loan only, never earlier ones
         # 4. Increment book stock
 ```
 
@@ -325,83 +318,21 @@ class Statistics:
 
 ### Tables
 
-#### 1. book Table
+The tables are defined by the migrations in `backend/migrations/versions/`. The README lists every column.
 
-```sql
-CREATE TABLE book (
-    book_id VARCHAR(50) PRIMARY KEY,
-    book_name VARCHAR(100) NOT NULL,
-    author VARCHAR(100) NOT NULL,
-    genre VARCHAR(50),
-    price DECIMAL(10, 2),
-    count INT DEFAULT 0  -- Available copies
-);
-```
+| Table | Holds | Key |
+|---|---|---|
+| `book` | Book inventory | `book_id` |
+| `member` | Personal details | `cust_id`, generated as `###L##` |
+| `member_details` | Email, password hash, status | `cust_id` |
+| `issue_and_return` | One row per loan. `date_of_return` is empty while the book is out | `issue_id` |
+| `password_reset` | Hashes of reset codes that are still open | `cust_id` |
 
-**Purpose**: Store book inventory  
-**Primary Key**: book_id (unique)  
-**Relationships**: Referenced by issue_and_return
+### Changing the Tables
 
----
-
-#### 2. member Table
-
-```sql
-CREATE TABLE member (
-    cust_id VARCHAR(20) PRIMARY KEY,  -- Auto-generated ID
-    cust_name VARCHAR(100) NOT NULL,
-    DOB DATE,
-    gender CHAR(1),
-    contact VARCHAR(20)
-);
-```
-
-**Purpose**: Store member basic info  
-**Primary Key**: cust_id (auto-generated format: ###L##)  
-**Relationships**: Referenced by member_details and issue_and_return
-
----
-
-#### 3. member_details Table
-
-```sql
-CREATE TABLE member_details (
-    cust_id VARCHAR(20) PRIMARY KEY,
-    mail_id VARCHAR(100),
-    password VARCHAR(100),
-    status VARCHAR(20) DEFAULT 'active'  -- active/inactive/suspended
-    
-    FOREIGN KEY (cust_id) REFERENCES member(cust_id)
-);
-```
-
-**Purpose**: Store member credentials and status  
-**Primary Key**: cust_id (foreign key to member)  
-**Status Values**: active, inactive, suspended
-
----
-
-#### 4. issue_and_return Table
-
-```sql
-CREATE TABLE issue_and_return (
-    book_id VARCHAR(50),
-    cust_id VARCHAR(20),
-    date_of_issue DATE,
-    date_of_return DATE NULL,  -- NULL if not returned
-    days_issued INT,           -- Loan period
-    days_kept INT NULL,        -- Actual days kept
-    penalty DECIMAL(10, 2) DEFAULT 0,
-    
-    PRIMARY KEY (book_id, cust_id, date_of_issue),
-    FOREIGN KEY (book_id) REFERENCES book(book_id),
-    FOREIGN KEY (cust_id) REFERENCES member(cust_id)
-);
-```
-
-**Purpose**: Track book transactions  
-**Composite Key**: (book_id, cust_id, date_of_issue)  
-**Relationships**: Links books and members
+1. `alembic revision -m "what changes"` creates a file in `backend/migrations/versions/`.
+2. Write the change in its `upgrade()`.
+3. `alembic upgrade head` applies it. Docker does this at every start.
 
 ---
 
@@ -432,7 +363,7 @@ member (1) ──────────── (1) member_details
 
 ```python
 # Initialize connection
-db = Database(host, user, password, database)
+db = Database()
 
 # Execute query with parameters (safe)
 db.execute("SELECT * FROM book WHERE book_id = %s", (book_id,))
@@ -584,14 +515,7 @@ db.execute(f"SELECT * FROM book WHERE book_id = '{book_id}'")
 
 ### Password Storage
 
-⚠️ **Current**: Passwords stored in plain text  
-🔒 **Recommended**: Hash with bcrypt before storing
-
-```python
-# Future improvement
-import bcrypt
-password_hash = bcrypt.hashpw(password.encode(), bcrypt.gensalt())
-```
+Passwords are hashed with Argon2 (`backend/src/passwords.py`), so nobody can read them back. A forgotten password is reset with a code sent by email, which works once, for 15 minutes and 5 tries. Without SMTP settings in `.env`, the email goes to the test mailbox at http://localhost:8025.
 
 ### Data Validation
 
@@ -609,7 +533,7 @@ password_hash = bcrypt.hashpw(password.encode(), bcrypt.gensalt())
 from database import Database
 from books import Book
 
-db = Database('localhost', 'root', 'password', 'project')
+db = Database()
 book = Book(db, 'B001', 'Python Guide', 'John Doe', 'Programming', 499, 5)
 book.save()
 db.close()
@@ -621,7 +545,7 @@ db.close()
 from members import Member
 from datetime import date
 
-db = Database('localhost', 'root', 'password', 'project')
+db = Database()
 member_id = Member.generate_unique_id(db)
 member = Member(db, member_id, 'Jane Doe', date(1995, 5, 15), 'F', '9876543210', 'jane@email.com', 'password123')
 member.save()
@@ -634,7 +558,7 @@ db.close()
 from issue_return import BookTransaction
 from datetime import date
 
-db = Database('localhost', 'root', 'password', 'project')
+db = Database()
 BookTransaction.issue_book(db, 'B001', '123A45', date.today(), 14)
 db.close()
 ```
@@ -645,7 +569,7 @@ db.close()
 from issue_return import BookTransaction
 from datetime import date
 
-db = Database('localhost', 'root', 'password', 'project')
+db = Database()
 BookTransaction.return_book(db, 'B001', '123A45', date.today())
 db.close()
 ```
@@ -656,19 +580,28 @@ db.close()
 
 ### Sample Data
 
-The `schema.sql` includes sample data:
+The app adds this sample data to an empty database:
 
 ```
 Books:
-- HP001: Harry Potter (J.K. Rowling)
-- TG001: The Great Gatsby (F.S. Fitzgerald)
+- HP01JKR: Harry Potter and the Philosopher's Stone
+- PJ01RR: Percy Jackson and the Lightning Thief
 
 Members:
-- 001A01: John Doe
-- 002B02: Jane Smith
+- 324J79: Sam Sample
+- 268K04: Erin Example
 
 Transactions:
 - Sample issue/return records
+```
+
+### Automated Tests
+
+The tests need a MySQL account that may create databases. Each test uses its own database and deletes it afterwards.
+
+```bash
+pip install -r requirements-dev.txt
+DB_USER=root DB_PASSWORD=your_root_password python -m pytest tests
 ```
 
 ### Testing Checklist
@@ -688,23 +621,23 @@ Transactions:
 
 ## Troubleshooting
 
-### "Access denied for user 'root'"
+### "Access denied for user 'library_app'"
 ```bash
 # Verify password
 mysql -u root -p
 # Update DB_PASSWORD in .env
 ```
 
-### "Unknown database 'project'"
+### "The database is on version ..."
 ```bash
-# Initialize schema
-mysql -u root -p project < backend/sql/schema.sql
+# Create or update the tables
+alembic upgrade head
 ```
 
 ### "No module named 'mysql'"
 ```bash
 # Install connector
-pip install mysql-connector-python==8.2.0
+pip install mysql-connector-python==8.3.0
 ```
 
 ### "Book with ID already exists"
@@ -788,7 +721,7 @@ Current approach:
 | stats.py | Statistics & reports | 80 |
 | utils.py | Helper functions | 30 |
 | main.py | CLI entry point | 150 |
-| schema.sql | Database schema | 100+ |
+| create_database.sql | Database and account | 10 |
 
 **Total**: ~900 lines of backend code
 

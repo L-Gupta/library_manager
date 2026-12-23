@@ -53,6 +53,7 @@ def main():
     
     # Get database from session
     db = st.session_state.db
+    db.refresh()
     
     # Sidebar navigation
     st.sidebar.title("📚 Library Management")
