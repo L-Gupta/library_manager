@@ -41,13 +41,13 @@ class Member:
     
     def save(self):
         """Save member to database"""
-        query1 = "insert into member_details values(%s, %s, %s, %s);"
-        values1 = (self.member_id, self.email, self.password, self.status)
+        # The member row goes first: member_details refers to it. One commit saves both or neither.
+        query1 = "insert into member values(%s, %s, %s, %s, %s);"
+        values1 = (self.member_id, self.name, self.dob, self.gender, self.contact)
         self.db.execute(query1, values1)
-        self.db.commit()
         
-        query2 = "insert into member values(%s, %s, %s, %s, %s);"
-        values2 = (self.member_id, self.name, self.dob, self.gender, self.contact)
+        query2 = "insert into member_details values(%s, %s, %s, %s);"
+        values2 = (self.member_id, self.email, self.password, self.status)
         self.db.execute(query2, values2)
         self.db.commit()
     
