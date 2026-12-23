@@ -71,6 +71,13 @@ def test_issue_is_all_or_nothing(db, raw):
     assert len(loans(raw)) == len(before) + 1 and copies(raw) == 0
 
 
+def test_issue_sees_a_member_registered_meanwhile(db, raw):
+    """The terminal lists the books, then waits for input"""
+    db.execute("SELECT * FROM book")
+    raw.execute("INSERT INTO member (cust_id, cust_name) VALUES ('111A11', 'New')")
+    issue_loan(db, "111A11", PERCY, date(2024, 1, 1), 14, TERMINAL)
+
+
 def test_loans_record_who_handled_them(db, raw):
     raw.execute("INSERT INTO staff (username, name, password) VALUES ('alice', 'Alice', 'x'), ('bob', 'Bob', 'x')")
     issue_loan(db, SAM, PERCY, date(2024, 1, 1), 14, User("staff", "alice", "Alice"))

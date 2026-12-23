@@ -15,3 +15,5 @@ Used by `app.py` and every page. Loads the fee functions from `backend/src/backe
 
 ## Gotchas
 - `app.py` keeps one connection per browser session. Don't cache or share it.
+- A quick second click runs the page twice at once, and can stop a run at any `st.` line or `st.session_state` access.
+  `app.py` holds `db.lock` for the whole run. In `session.py`, `user` is set last and deleted first.

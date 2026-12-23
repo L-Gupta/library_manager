@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor, TimeoutError
+
 import pytest
 from streamlit.testing.v1 import AppTest
 
@@ -28,9 +30,7 @@ def visit(raw, monkeypatch):
         visitor = AppTest.from_file(str(ROOT / "frontend" / "app.py"), default_timeout=60).run()
         visitors.append(visitor)
         if name:
-            field(visitor, "Member ID or staff username").set_value(name)
-            field(visitor, "Password").set_value(password)
-            click(visitor, "Log in")
+            log_in(visitor, name, password)
         if page:
             visitor.sidebar.radio[0].set_value(page).run()
         assert not visitor.exception
@@ -47,6 +47,12 @@ def field(visitor, label):
 
 def click(visitor, label):
     next(b for b in visitor.button if b.label == label).click().run()
+
+
+def log_in(visitor, name, password):
+    field(visitor, "Member ID or staff username").set_value(name)
+    field(visitor, "Password").set_value(password)
+    click(visitor, "Log in")
 
 
 def signed_in(visitor):
@@ -117,6 +123,9 @@ def test_idle_user_is_signed_out(visit):
     visitor.session_state["last_seen"] -= 29 * 60
     visitor.run()
     assert signed_in(visitor)
+    visitor.session_state["last_seen"] -= 29 * 60  # the click above restarted the 30 minutes
+    visitor.run()
+    assert signed_in(visitor)
     visitor.session_state["last_seen"] -= 31 * 60
     visitor.run()
     assert not signed_in(visitor) and "30 minutes" in visitor.warning[0].value
@@ -129,6 +138,97 @@ def test_log_out_clears_the_session(visit):
     for key in ("user", "stored_hash", "last_seen", "planted"):
         assert key not in visitor.session_state
     assert "db" in visitor.session_state
+
+
+def test_logging_in_clears_what_was_there_before(visit):
+    visitor = visit(None)
+    visitor.session_state["planted"] = "typed by someone else"
+    log_in(visitor, "alice", "the password")
+    assert signed_in(visitor) and "planted" not in visitor.session_state
+
+
+def test_login_form_messages(visit, raw):
+    visitor = visit(None)
+    for name, password, message in (("", "x", "fill in both"), ("  ", "x", "fill in both"),
+                                    ("alice", "", "fill in both"), ("alice", "x", "Wrong name")):
+        log_in(visitor, name, password)
+        assert message in visitor.error[0].value and not signed_in(visitor)
+
+
+def test_first_account_hint_only_without_staff(visit, raw):
+    assert not visit(None).code
+    raw.execute("DELETE FROM staff")
+    assert "staff.py add" in visit(None).code[0].value
+
+
+def test_overlapping_runs_take_turns(visit):
+    """A quick second click starts another run on the same connection. That crashed the server."""
+    visitor = visit()
+    db = visitor.session_state["db"]
+    with ThreadPoolExecutor(1) as second_click:
+        with db.lock:  # as if the first run were still busy
+            run = second_click.submit(visitor.run)
+            with pytest.raises(TimeoutError):
+                run.result(timeout=1)
+        run.result(timeout=30)
+    assert signed_in(visitor) and not visitor.exception
+
+
+def test_my_loans_separates_open_from_returned(visit, raw):
+    raw.execute("INSERT INTO issue_and_return (book_id, cust_id, date_of_issue, days_issued, penalty) "
+                "VALUES ('HP01JKR', %s, '2024-01-01', 14, 100)", (SAM,))
+    visitor = visit(SAM, "My Loans")
+    on_loan, returned = (table.value["Book"].tolist() for table in visitor.dataframe)
+    assert on_loan == ["Harry Potter and the Philosopher's Stone"]
+    assert returned == ["Percy Jackson and the Lightning Thief"]
+    assert visitor.metric[0].label == "Total fees charged" and visitor.metric[0].value == "₹100"
+
+
+def test_member_without_loans(visit, raw):
+    raw.execute("DELETE FROM issue_and_return")
+    assert visit(SAM, "My Loans").info[0].value == "You have no loans yet."
+
+
+def test_history_shows_who_issued_and_returned(visit, raw):
+    raw.execute("INSERT INTO staff (username, name, password) VALUES ('bob', 'Bob', 'x')")
+    raw.execute("UPDATE issue_and_return SET issued_by = 'alice', returned_by = 'bob'")
+    history = visit("alice", "Transactions").dataframe[0].value
+    assert set(history["Issued By"]) == {"alice"} and set(history["Returned By"]) == {"bob"}
+
+
+def test_refused_page_shows_the_reason(visit, monkeypatch):
+    """Even if the menu offered it, a member can't open a staff page"""
+    visitor = visit(SAM)
+    monkeypatch.setattr("utils.config.MEMBER_PAGES", ["Members"])
+    visitor.run()
+    assert not visitor.exception and not visitor.dataframe
+    assert "don't have permission" in visitor.error[0].value
+
+
+@pytest.mark.parametrize("current, new, again, message", [
+    ("", "a new password", "a new password", "fill in all"),
+    ("the password", "a new password", "another one", "are different"),
+    ("the password", "short", "short", "at least 8"),
+    ("wrong", "a new password", "a new password", "current password is wrong")])
+def test_change_password_messages(visit, current, new, again, message):
+    visitor = visit(SAM, "My Account")
+    for label, value in (("Current password", current), ("New password", new), ("New password again", again)):
+        field(visitor, label).set_value(value)
+    click(visitor, "Change password")
+    assert message in visitor.error[0].value and signed_in(visitor.run())
+
+
+def test_database_lost_while_drawing_a_page(visit, monkeypatch):
+    visitor = visit(SAM, "My Loans")
+
+    def fail(*args):
+        raise RuntimeError("Query failed: connection lost")
+    with monkeypatch.context() as broken:
+        broken.setattr("issue_return.member_loans", fail)
+        broken.setattr("views.my_loans.member_loans", fail)
+        visitor.run()
+        assert not visitor.exception and "Failed to connect" in visitor.error[0].value
+    assert signed_in(visitor.run()) and not visitor.error
 
 
 def test_changing_the_password_signs_out_other_tabs_only(visit):

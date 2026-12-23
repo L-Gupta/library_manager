@@ -9,6 +9,8 @@ import re
 import sys
 from getpass import getpass
 
+from mysql.connector import Error
+
 from database import Database
 from passwords import clear_login_attempts, hash_password
 
@@ -89,8 +91,11 @@ def main(arguments=None):
                 set_active(db, options.username, options.command == "activate")
         finally:
             db.close()
-    except (StaffError, ValueError, RuntimeError) as error:
+    except (StaffError, ValueError, RuntimeError, Error) as error:
         print(error, file=sys.stderr)
+        return 1
+    except (KeyboardInterrupt, EOFError):
+        print("\nCancelled, nothing was changed", file=sys.stderr)
         return 1
     return 0
 

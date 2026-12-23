@@ -18,15 +18,19 @@ The frontend has been refactored into a clean, modular architecture:
 
 ```
 frontend/
-├── dashboard.py (80 lines)          # Main router & entry point
+├── app.py                           # Entry point: login check and menu
 ├── views/                           # Page modules (UI)
+│   ├── login.py                     # Login and forgotten password
 │   ├── dashboard.py                 # Dashboard overview
 │   ├── books.py                     # Book management
 │   ├── members.py                   # Member management
 │   ├── transactions.py              # Issue/Return books
-│   └── statistics.py                # Analytics & charts
+│   ├── statistics.py                # Analytics & charts
+│   ├── my_loans.py                  # The member's own loans
+│   └── account.py                   # Change your own password
 ├── utils/                           # Utilities (Logic)
-│   ├── config.py                    # Config & styling
+│   ├── config.py                    # Config, menus & styling
+│   ├── session.py                   # Who is signed in
 │   └── database_helpers.py          # Database queries
 └── components/                      # Custom components (future)
 ```
@@ -596,6 +600,10 @@ pip install streamlit==1.28.1
 | views/members.py | Members page | 156 |
 | views/transactions.py | Transactions page | 181 |
 | views/statistics.py | Statistics page | 126 |
+| views/login.py | Login page | 90 |
+| views/my_loans.py | My Loans page | 40 |
+| views/account.py | My Account page | 50 |
+| utils/session.py | Login of the browser tab | 50 |
 | utils/config.py | Configuration | 70 |
 | utils/database_helpers.py | Database queries | 282 |
 
@@ -612,4 +620,4 @@ The frontend is a modern, modular Streamlit application with:
 - ✅ Well-documented (inline comments)
 - ✅ Performance optimized (caching)
 
-Start with `streamlit run frontend/dashboard.py` and enjoy managing your library! 🎉
+Start with `streamlit run frontend/app.py` and enjoy managing your library! 🎉

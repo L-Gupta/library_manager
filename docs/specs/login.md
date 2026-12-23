@@ -97,7 +97,7 @@ the database. The argument has no default, so existing callers and tests must pa
   for one person is left for the next. Streamlit may add keys again for the login form's own empty fields. Refreshing or closing the browser tab also ends the login. This is intended.
 - Idle sign-out happens on the next click: the last page stays on the screen until then.
 - **Login view** (`views/login.py`): `Member ID or staff username`, `Password`, `Log in`. Any failure shows
-  `Wrong name or password, or too many attempts. After 5 attempts, wait 15 minutes.` Both boxes are emptied (`clear_on_submit`).
+  `Wrong name or password, or too many attempts. After 5 attempts, wait 15 minutes.` The boxes keep what was typed, so the second click of a double-click sends the same again.
   Below it, the existing two-step Forgot Password form, moved from the Members page. It works for members only, and says
   `Staff: ask whoever runs the server to reset your password.` If `staff` is empty, the view also shows the `add` command below, in both forms.
 - **Staff menu:** Dashboard, Books, Members, Transactions, Statistics, as now, plus My Account.
@@ -110,7 +110,9 @@ the database. The argument has no default, so existing callers and tests must pa
   `app.py` catches `NotAllowed` and shows its message. In the views, `except NotAllowed: raise` comes before every `except Exception`.
 - If the database can't be reached, `app.py` shows the existing connection error and stops, in open sessions too. The login is kept. This covers `db.refresh()` and the login checks, and both `RuntimeError` and
   MySQL's own `Error`. A failing `rollback()` after the page is ignored. If the connection drops while a page is being drawn, the
-  read helpers show their own warnings, as now.
+  read helpers show their own warnings, as now, and other parts show the connection error.
+- Clicking again before a page has finished starts a second run on the same connection, which MySQL's connector can't handle.
+  Each run holds `db.lock`, so they take turns.
 - Transaction History, and Recent Transactions on the Dashboard page, which uses the same function, get the columns
   `Issued By` and `Returned By` (usernames), empty for the terminal and older loans.
 - Staff register members as now, typing a first password, which the member can change under My Account.

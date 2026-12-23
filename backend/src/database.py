@@ -5,6 +5,7 @@ The tables are created and changed by the migrations in backend/migrations: alem
 """
 
 import os
+import threading
 from pathlib import Path
 
 from alembic.config import Config
@@ -38,6 +39,8 @@ class Database:
         self.settings = {**connection_settings(), **overrides}
         self.connection = None
         self.cursor = None
+        # A connection can serve one thread at a time. Hold this while using it from several.
+        self.lock = threading.RLock()
 
         self.connect()
         self.check_version()

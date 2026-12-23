@@ -95,15 +95,19 @@ library_manager/
 │   └── BACKEND.md              Backend guide
 │
 ├── frontend/                    # Streamlit web application
-│   ├── dashboard.py            Main entry point
+│   ├── app.py                  Main entry point
 │   ├── views/                  Page modules
+│   │   ├── login.py
 │   │   ├── dashboard.py
 │   │   ├── books.py
 │   │   ├── members.py
 │   │   ├── transactions.py
-│   │   └── statistics.py
+│   │   ├── statistics.py
+│   │   ├── my_loans.py
+│   │   └── account.py
 │   └── utils/                  Utilities
-│       ├── config.py           Settings
+│       ├── config.py           Settings and menus
+│       ├── session.py          Who is signed in
 │       └── database_helpers.py Database queries
 │
 ├── backend/                     Python backend
@@ -113,8 +117,12 @@ library_manager/
 │   │   ├── books.py            Book class
 │   │   ├── members.py          Member class
 │   │   ├── issue_return.py     Transactions
+│   │   ├── auth.py             Login and roles
+│   │   ├── staff.py            Staff account command
+│   │   ├── passwords.py        Hashing and reset codes
+│   │   ├── mailer.py           Email
 │   │   ├── stats.py            Analytics
-│   │   └── utils.py            Helpers
+│   │   └── backend_utils.py    Helpers
 │   └── sql/
 │       └── create_database.sql Database and account
 │

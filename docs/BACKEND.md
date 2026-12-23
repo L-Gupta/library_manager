@@ -203,11 +203,11 @@ class Book:
     def save(self):
         # Insert into database
     
-    def delete(self):
+    def delete(self, user):
         # Remove from database
     
-    def update_count(self, new_count):
-        # Update available copies
+    def update_count(self, delta, user):
+        # Add to or subtract from the available copies
 ```
 
 #### Member Class
@@ -227,7 +227,7 @@ class Member:
     def save(self):
         # Insert into member and member_details tables
     
-    def update_status(self, status):
+    def update_status(self, status, user):
         # Change member status (active/inactive/suspended)
     
     @staticmethod
@@ -399,10 +399,10 @@ available = BookManager.get_available_books(db)
 
 # Delete book
 book = Book(db, book_id="B001")
-book.delete()
+book.delete(TERMINAL)
 
 # Update stock
-book.update_count(3)
+book.update_count(3, TERMINAL)
 ```
 
 ### Member Operations (members.py)
@@ -420,7 +420,7 @@ members = MemberManager.get_all_members(db)
 
 # Update status
 member = Member(db, member_id="123A45")
-member.update_status("inactive")
+member.update_status("inactive", TERMINAL)
 ```
 
 ### Transaction Operations (issue_return.py)

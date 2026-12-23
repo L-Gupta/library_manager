@@ -23,6 +23,8 @@ Folder Structure:
     └── __init__.py (For future custom components)
 """
 
+import logging
+
 import streamlit as st
 from mysql.connector import Error
 
@@ -70,19 +72,25 @@ def main():
     initialize_session()
     
     db = st.session_state.db
+    # A quick second click starts a new run while the last one may still be using the connection
+    with db.lock:
+        run(db)
+
+
+def run(db):
+    """Check the login, then show the login page or the chosen page"""
     try:
         db.refresh()
         message = check_login(db)
-        if "user" not in st.session_state:
-            login.show(message)
-    except (RuntimeError, Error):
-        show_connection_error()
-    
-    try:
         if "user" in st.session_state:
             show_page(st.session_state.user)
+        else:
+            login.show(message)
     except NotAllowed as e:
         st.error(f"❌ {e}")
+    except (RuntimeError, Error):
+        logging.exception("Database problem")
+        show_connection_error()
     finally:
         # Reading locks the tables until the transaction ends, which would block migrations
         try:

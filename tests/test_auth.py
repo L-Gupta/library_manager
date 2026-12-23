@@ -1,10 +1,13 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 import pytest
 
+import auth
 import passwords
 from auth import NotAllowed, User, change_password, log_in, still_valid
 from books import Book
+from database import Database
 from issue_return import issue_loan, member_loans, return_loan
 from members import Member
 from passwords import PasswordReset, hash_password
@@ -59,6 +62,31 @@ def test_fifth_attempt_still_works_and_clears_the_count(accounts, raw):
     assert log_in(accounts, "alice", "staff password")
     raw.execute("SELECT COUNT(*) FROM login_attempt")
     assert raw.fetchone()[0] == 0
+
+
+@pytest.mark.parametrize("name", ["nobody", "268K04"])
+def test_failures_take_as_long_as_a_real_check(accounts, monkeypatch, name):
+    """Otherwise the time taken would show which accounts exist"""
+    checks = []
+    monkeypatch.setattr("auth.check_password", lambda *arguments: checks.append(1))
+    log_in(accounts, name, "x")
+    assert len(checks) == 1
+
+
+def test_guesses_at_the_same_time_share_the_limit(accounts, monkeypatch):
+    real = []
+    monkeypatch.setattr("auth.check_password", lambda stored, password: real.append(stored) and False)
+
+    def guess(_):
+        connection = Database()
+        try:
+            log_in(connection, "alice", "wrong")
+        finally:
+            connection.close()
+
+    with ThreadPoolExecutor(8) as people:
+        list(people.map(guess, range(16)))
+    assert len(real) == 16 and len([stored for stored in real if stored != auth._DUMMY_HASH]) == 5
 
 
 def test_unknown_names_are_not_recorded(accounts, raw):
@@ -126,8 +154,11 @@ def test_members_and_nobody_cannot_write(accounts, raw, user):
     assert everything() == before
 
 
-def test_member_loans_shows_only_own(accounts):
-    loans = member_loans(accounts, MEMBER)
+def test_member_loans_shows_only_own(accounts, raw):
+    raw.execute("INSERT INTO issue_and_return (book_id, cust_id, date_of_issue) VALUES ("
+                "'HP01JKR', %s, '2024-01-01')", (SAM,))
+    newest, *loans = member_loans(accounts, MEMBER)
+    assert newest == ("Harry Potter and the Philosopher's Stone", date(2024, 1, 1), None, None, None, 0)
     assert loans == [("Percy Jackson and the Lightning Thief", date(2023, 5, 21), date(2023, 6, 20),
                       date(2023, 6, 18), 28, 0)]
     for user in (None, User("staff", "alice", "Alice")):

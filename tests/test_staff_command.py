@@ -48,6 +48,15 @@ def test_failures_change_nothing(run, raw, arguments, answers):
     assert rows(raw) == before
 
 
+@pytest.mark.parametrize("stop", [KeyboardInterrupt, EOFError])
+def test_cancelling_changes_nothing(run, raw, monkeypatch, stop):
+    def interrupted():
+        raise stop
+        yield
+    assert run("add", "alice", typed=interrupted()) == 1
+    assert rows(raw) == []
+
+
 def test_unreachable_database_and_unknown_command(run, monkeypatch, capsys):
     monkeypatch.setenv("DB_PORT", "1")
     assert run("list") == 1

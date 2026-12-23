@@ -30,4 +30,4 @@ def show():
     if not is_open.all():
         st.subheader("Returned")
         st.dataframe(loans[~is_open], use_container_width=True, hide_index=True)
-    st.metric("Total fines charged", f"₹{loans['Fee'].sum()}")
+    st.metric("Total fees charged", f"₹{loans['Fee'].sum()}")

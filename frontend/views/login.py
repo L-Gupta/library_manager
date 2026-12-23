@@ -17,7 +17,8 @@ def show(message=None):
     if message:
         st.warning(message)
 
-    with st.form("login_form", clear_on_submit=True):
+    # Not cleared on submit: the second click of a double-click would send empty fields
+    with st.form("login_form"):
         name = st.text_input("Member ID or staff username")
         password = st.text_input("Password", type="password")
         submitted = st.form_submit_button("Log in", use_container_width=True)
@@ -56,7 +57,7 @@ def reset_forgotten_password(db):
                 st.error("❌ Please fill in both fields.")
             else:
                 try:
-                    reset.request_code(member_id, email)
+                    reset.request_code(member_id.strip(), email)
                     st.success("✅ If the ID and email belong together, a code is on its way.")
                 except MailError as e:
                     st.error(f"❌ {e}")
@@ -74,7 +75,7 @@ def reset_forgotten_password(db):
                 st.error("❌ The two passwords are different.")
             else:
                 try:
-                    if reset.set_password(member_id, code, password):
+                    if reset.set_password(member_id.strip(), code, password):
                         st.success("✅ Your password has been changed.")
                     else:
                         st.error("❌ That code is wrong or has expired. Ask for a new one.")
