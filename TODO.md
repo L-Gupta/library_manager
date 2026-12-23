@@ -59,7 +59,7 @@ Milestones in order, each one a usable step toward the goal. Features inside are
 - **Hashed member passwords, and reset by email** · slug: `password-hashing` · status: done · depends on: `env-config`
 - **Automated tests** · slug: `tests` · status: done · depends on: `env-config`
 - **Login** · slug: `login` · status: paused · depends on: `password-hashing`
-  - A suggestion, waiting for the user. Covers T-08.
+  - Staff and member roles. Spec: `docs/specs/login.md`, passed two goldfish tests. Waiting for the user to approve building it. Covers T-08 and T-09.
 
 ## Later
 
