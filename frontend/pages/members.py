@@ -54,7 +54,7 @@ def register_new_member(db):
     with st.form("register_member_form"):
         name = st.text_input(
             "Full Name",
-            placeholder="e.g., Lakshya Gupta",
+            placeholder="e.g., Sam Sample",
             help="Member's full name"
         )
         
@@ -78,7 +78,7 @@ def register_new_member(db):
         )
         contact = st.text_input(
             "Contact Number",
-            placeholder="e.g., 9319027774",
+            placeholder="e.g., 5550100001",
             help="10-digit mobile number"
         )
         email = st.text_input(

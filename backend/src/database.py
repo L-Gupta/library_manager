@@ -175,8 +175,8 @@ class Database:
         if self.fetchone()[0] == 0:
             self.execute("""
             INSERT INTO member VALUES
-            ('324J79', 'Lakshya Gupta', '2006-12-30', 'M', '9319027774'),
-            ('268K04', 'Devanshhi Dhingra', '2006-08-13', 'F', '8287314273');
+            ('324J79', 'Sam Sample', '1990-01-01', 'M', '5550100001'),
+            ('268K04', 'Erin Example', '1992-02-02', 'F', '5550100002');
             """)
 
         # MEMBER DETAILS DATA
@@ -184,8 +184,8 @@ class Database:
         if self.fetchone()[0] == 0:
             self.execute("""
             INSERT INTO member_details VALUES
-            ('324J79', 'lakshya@gmail.com', 'lakshya3012', 'active'),
-            ('268K04', 'devanshhi@gmail.com', 'devanshhi1308', 'active');
+            ('324J79', 'sam@example.com', 'example-only-1', 'active'),
+            ('268K04', 'erin@example.com', 'example-only-2', 'active');
             """)
 
         # ISSUE DATA

@@ -49,11 +49,11 @@ CREATE TABLE IF NOT EXISTS member_details (
 INSERT INTO book VALUES('HP01JKR', 'Harry Potter and the Philosopher stone', 'J.K.Rowling', 'Fantasy', '280.00', 4);
 INSERT INTO book VALUES('PJ01RR', 'Percy Jackson and the Lightning Thied', 'Rick Riordan', 'Fantasy', '320.00', 3);
 
-INSERT INTO member VALUES('324J79', 'Lakshya Gupta', '2006-12-30', 'M', 9319027774);
-INSERT INTO member VALUES('268K04', 'Devanshhi Dhingra', '2006-08-13', 'F', 8287314273);
+INSERT INTO member VALUES('324J79', 'Sam Sample', '1990-01-01', 'M', '5550100001');
+INSERT INTO member VALUES('268K04', 'Erin Example', '1992-02-02', 'F', '5550100002');
 
-INSERT INTO member_details VALUES('324J79', 'lakshya@gmail.com', 'lakshya3012', 'active');
-INSERT INTO member_details VALUES('268K04', 'devanshhi@gmail.com', 'devanshhi1308', 'active');
+INSERT INTO member_details VALUES('324J79', 'sam@example.com', 'example-only-1', 'active');
+INSERT INTO member_details VALUES('268K04', 'erin@example.com', 'example-only-2', 'active');
 
 INSERT INTO issue_and_return VALUES('PJ01RR', '324J79', '2023-05-21', '2023-06-18', 30, 28, 0);
 INSERT INTO issue_and_return VALUES('HP01JKR', '268K04', '2023-07-13', '2023-08-07', 30, 24, 0);

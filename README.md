@@ -945,8 +945,8 @@ The system comes with pre-loaded sample data:
 - PJ01RR - Percy Jackson and the Lightning Thief (Rick Riordan)
 
 **Members:**
-- 324J79 - Lakshya Gupta
-- 268K04 - Devanshhi Dhingra
+- 324J79 - Sam Sample
+- 268K04 - Erin Example
 
 ## 🔧 Configuration
 
