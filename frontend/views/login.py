@@ -34,7 +34,8 @@ def show(message=None):
 
     db.execute("SELECT 1 FROM staff LIMIT 1")
     if not db.fetchone():
-        st.info("There is no staff account yet. Create the first one in a terminal, in the project folder:")
+        st.info("There is no staff account yet. Set ADMIN_PASSWORD in .env and start "
+                "the app again, or create one in a terminal, in the project folder:")
         st.code("docker compose exec app python backend/src/staff.py add <username>\n"
                 "# without Docker:\n"
                 "python backend/src/staff.py add <username>", language="bash")

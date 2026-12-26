@@ -128,10 +128,15 @@ Run with `python backend/src/staff.py <command>`, or in Docker
 | `reset-password <username>` | Asks for a new password, ends a block |
 | `deactivate <username>` / `activate <username>` | Turns the account off or on |
 | `list` | Username, name, active or not |
+| `sync-admin` | Makes the account in `ADMIN_USERNAME` and `ADMIN_PASSWORD` exist, active, unblocked and with that password. Asks nothing |
 
 Success exits 0. An invalid (uppercase included) or taken username, a name that is empty or over 50 characters, unknown account, short password or two different passwords prints one line and exits 1,
 with nothing changed. So does a database that is unreachable or out of date. Names are trimmed.
 A missing or unknown command shows the usage and exits 2. Accounts are never deleted, because loans refer to them. Deactivating the last active account is allowed: `activate` undoes it.
+
+Docker runs `sync-admin` at every start (added 2026-12-26, after the goldfish tests). An empty `ADMIN_PASSWORD` changes nothing and exits 0.
+An invalid username or short password changes nothing, is printed in the log, and the app still starts. If the password already
+matches, its hash stays, so nobody is signed out. An existing account keeps its name. The account has the same rights as other staff.
 
 ## Data changes
 

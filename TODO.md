@@ -59,7 +59,7 @@ Milestones in order, each one a usable step toward the goal. Features inside are
 - **Hashed member passwords, and reset by email** · slug: `password-hashing` · status: done · depends on: `env-config`
 - **Automated tests** · slug: `tests` · status: done · depends on: `env-config`
 - **Login with staff and member roles** · slug: `login` · status: done · depends on: `password-hashing`
-  - Spec: `docs/specs/login.md`. Covers T-08 and T-09.
+  - Spec: `docs/specs/login.md`. Covers T-08 and T-09. Includes an admin login from `.env`.
 
 ## Later
 

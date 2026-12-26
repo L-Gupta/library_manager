@@ -10,7 +10,7 @@ Command-line application, and the classes the dashboard reuses.
 - `members.py`: `Member` for storage and ID generation, `MemberManager` for the menu.
 - `issue_return.py`: `issue_loan` and `return_loan`, used by both versions, `member_loans`, and `BookTransaction`, issue and return through prompts.
 - `auth.py`: roles, login with an attempt limit, and `require_staff`.
-- `staff.py`: command that manages staff accounts.
+- `staff.py`: command that manages staff accounts. Docker runs its `sync-admin` at every start.
 - `passwords.py`: hashing, and `PasswordReset` for forgotten ones.
 - `mailer.py`: sends email with the SMTP settings from `.env`.
 - `stats.py`: `Statistics`, printed reports.

@@ -199,7 +199,9 @@ Everyone signs in. Staff use a username, members their member ID.
 | My Loans | - | Own loans and fees |
 | My Account (change password) | ✅ | ✅ |
 
-**Create the first staff account** in a terminal, in the project folder:
+**The admin login:** set `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env`, then run `docker compose up -d`. Every time the app starts, this account is created if missing, switched on, unblocked, and given that password, even if it was changed in the app. Without Docker, run `python backend/src/staff.py sync-admin`. An empty `ADMIN_PASSWORD` turns this off, but doesn't remove an account it already made: use `deactivate` for that.
+
+**Create other staff accounts** in a terminal, in the project folder:
 ```bash
 docker compose exec app python backend/src/staff.py add <username>
 # without Docker:

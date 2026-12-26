@@ -73,3 +73,11 @@ Context: Streamlit can't set a protected cookie itself
 Decision: Keep the login in Streamlit's session. Refreshing signs out
 Alternatives considered: Streamlit's built-in login, which needs a service like Google
 Consequences: Simple and private, but people sign in more often
+
+## ADR-008: An admin login from `.env`
+Date: 2026-12-26
+Status: Accepted
+Context: The user wants one login that is guaranteed to work, without a terminal command
+Decision: `ADMIN_USERNAME` and `ADMIN_PASSWORD` set up a normal staff account at every Docker start
+Alternatives considered: Checking the password against `.env` at login, which would bypass the attempt limit and can't be recorded on loans
+Consequences: Restarting undoes a password change made in the app. Anyone who can read `.env` can sign in as staff, but they could already read the database password

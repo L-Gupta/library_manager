@@ -5,6 +5,7 @@ python backend/src/staff.py add <username>
 In Docker: docker compose exec app python backend/src/staff.py add <username>
 """
 import argparse
+import os
 import re
 import sys
 from getpass import getpass
@@ -12,7 +13,7 @@ from getpass import getpass
 from mysql.connector import Error
 
 from database import Database
-from passwords import clear_login_attempts, hash_password
+from passwords import check_password, clear_login_attempts, hash_password
 
 USERNAME = re.compile(r"[a-z][a-z0-9._-]{2,29}")
 
@@ -34,10 +35,14 @@ def require_account(db, username):
         raise StaffError(f"There is no staff account called {username}")
 
 
-def add(db, username):
+def check_username(username):
     if not USERNAME.fullmatch(username):
         raise StaffError("A username has 3 to 30 characters: lowercase letters, digits, dots, dashes and "
                          "underscores. It starts with a letter")
+
+
+def add(db, username):
+    check_username(username)
     db.execute("SELECT 1 FROM staff WHERE username = %s", (username,))
     if db.fetchone():
         raise StaffError(f"{username} is already taken")
@@ -65,6 +70,31 @@ def set_active(db, username, active):
     print(f"{username} is now {'active' if active else 'not active'}")
 
 
+def sync_admin(db):
+    """Make the login from ADMIN_USERNAME and ADMIN_PASSWORD work, whatever happened to it before"""
+    username, password = os.getenv("ADMIN_USERNAME", "").strip(), os.getenv("ADMIN_PASSWORD", "")
+    if not password:
+        print("ADMIN_PASSWORD is empty, so no admin login was set up")
+        return
+    try:
+        check_username(username)
+        new_hash = hash_password(password)
+    except (StaffError, ValueError) as error:
+        raise StaffError(f"The admin login was not set up. Check ADMIN_USERNAME and ADMIN_PASSWORD: {error}")
+    db.execute("SELECT password FROM staff WHERE username = %s", (username,))
+    row = db.fetchone()
+    if not row:
+        db.execute("INSERT INTO staff (username, name, password) VALUES (%s, 'Administrator', %s)",
+                   (username, new_hash))
+    else:
+        # The same password keeps its hash: a new one would sign the admin out
+        stored = row[0] if check_password(row[0], password) else new_hash
+        db.execute("UPDATE staff SET password = %s, active = TRUE WHERE username = %s", (stored, username))
+    clear_login_attempts(db, username)
+    db.commit()
+    print(f"The admin login {username} is ready")
+
+
 def show_all(db):
     db.execute("SELECT username, name, active FROM staff ORDER BY username")
     for username, name, active in db.fetchall():
@@ -77,6 +107,7 @@ def main(arguments=None):
     for command in ("add", "reset-password", "deactivate", "activate"):
         commands.add_parser(command).add_argument("username")
     commands.add_parser("list")
+    commands.add_parser("sync-admin", help="set up the login from ADMIN_USERNAME and ADMIN_PASSWORD")
     options = parser.parse_args(arguments)
     try:
         db = Database()
@@ -87,6 +118,8 @@ def main(arguments=None):
                 reset_password(db, options.username)
             elif options.command == "list":
                 show_all(db)
+            elif options.command == "sync-admin":
+                sync_admin(db)
             else:
                 set_active(db, options.username, options.command == "activate")
         finally:
