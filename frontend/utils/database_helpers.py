@@ -159,7 +159,9 @@ def get_transaction_history(db):
                 I.date_of_return,
                 I.days_issued,
                 COALESCE(I.days_kept, 0) as days_kept,
-                COALESCE(I.penalty, 0) as penalty
+                COALESCE(I.penalty, 0) as penalty,
+                COALESCE(I.issued_by, '') as issued_by,
+                COALESCE(I.returned_by, '') as returned_by
             FROM issue_and_return I
             JOIN book B ON I.book_id = B.book_id
             JOIN member M ON I.cust_id = M.cust_id
@@ -170,7 +172,8 @@ def get_transaction_history(db):
         if transactions:
             df = pd.DataFrame(transactions, columns=[
                 'Book ID', 'Book Name', 'Member ID', 'Member Name', 
-                'Issue Date', 'Return Date', 'Days Issued', 'Days Kept', 'Fine'
+                'Issue Date', 'Return Date', 'Days Issued', 'Days Kept', 'Fine',
+                'Issued By', 'Returned By'
             ])
             return df
         return pd.DataFrame()

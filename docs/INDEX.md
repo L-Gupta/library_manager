@@ -50,7 +50,7 @@ Welcome to the Library Management System documentation! This guide will help you
 
 #### Understand the Frontend
 1. Read: [FRONTEND.md](FRONTEND.md) - Architecture section
-2. Explore: pages/ folder structure
+2. Explore: views/ folder structure
 3. Learn: How Streamlit pages work
 4. Modify: Add new features to frontend
 
@@ -95,15 +95,19 @@ library_manager/
 │   └── BACKEND.md              Backend guide
 │
 ├── frontend/                    # Streamlit web application
-│   ├── dashboard.py            Main entry point
-│   ├── pages/                  Page modules
+│   ├── app.py                  Main entry point
+│   ├── views/                  Page modules
+│   │   ├── login.py
 │   │   ├── dashboard.py
 │   │   ├── books.py
 │   │   ├── members.py
 │   │   ├── transactions.py
-│   │   └── statistics.py
+│   │   ├── statistics.py
+│   │   ├── my_loans.py
+│   │   └── account.py
 │   └── utils/                  Utilities
-│       ├── config.py           Settings
+│       ├── config.py           Settings and menus
+│       ├── session.py          Who is signed in
 │       └── database_helpers.py Database queries
 │
 ├── backend/                     Python backend
@@ -113,8 +117,12 @@ library_manager/
 │   │   ├── books.py            Book class
 │   │   ├── members.py          Member class
 │   │   ├── issue_return.py     Transactions
+│   │   ├── auth.py             Login and roles
+│   │   ├── staff.py            Staff account command
+│   │   ├── passwords.py        Hashing and reset codes
+│   │   ├── mailer.py           Email
 │   │   ├── stats.py            Analytics
-│   │   └── utils.py            Helpers
+│   │   └── backend_utils.py    Helpers
 │   └── sql/
 │       └── create_database.sql Database and account
 │
@@ -248,7 +256,7 @@ pip install -r requirements.txt
 
 ### Advanced
 1. Read: BACKEND.md (Database Schema)
-2. Study: Code in src/ and pages/
+2. Study: Code in src/ and views/
 3. Add: New page with custom query
 4. Optimize: Database performance
 
@@ -263,7 +271,7 @@ pip install -r requirements.txt
 - ✅ Documentation goes in docs/
 
 ### Adding Features
-- **New UI**: Create pages/new_feature.py
+- **New UI**: Create views/new_feature.py
 - **New Logic**: Add to backend/src/
 - **New Table**: Add a migration: `alembic revision -m "..."`
 - **New Docs**: Add to docs/ folder

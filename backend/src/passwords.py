@@ -34,6 +34,11 @@ def check_password(stored_hash, password):
         return False
 
 
+def clear_login_attempts(db, account_id):
+    """End a block after too many wrong passwords. The caller commits."""
+    db.execute("DELETE FROM login_attempt WHERE account = %s", (account_id,))
+
+
 class PasswordReset:
     """Resets a forgotten password with a code sent to the member's email address"""
 
@@ -95,6 +100,7 @@ class PasswordReset:
         self.db.execute(
             "UPDATE member_details SET password = %s WHERE cust_id = %s", (new_hash, member_id)
         )
+        clear_login_attempts(self.db, member_id)
         self._delete_code(member_id)
         return True
 

@@ -5,6 +5,7 @@ Statistics and analytics page - visualize library data
 import streamlit as st
 import pandas as pd
 import plotly.express as px
+from auth import require_staff
 from utils.database_helpers import (
     get_most_issued_books, get_active_members,
     get_best_authors, get_currently_issued_books
@@ -13,6 +14,7 @@ from utils.database_helpers import (
 
 def show():
     """Display statistics page"""
+    require_staff(st.session_state.get("user"))
     st.title("📈 Statistics & Analytics")
     st.markdown("---")
     

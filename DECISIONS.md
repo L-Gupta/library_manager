@@ -57,3 +57,27 @@ Context: All visitors shared one connection, and so one transaction: one could s
 Decision: Each session opens its own
 Alternatives considered: A connection pool, more than a small library needs
 Consequences: Every open tab uses a MySQL connection
+
+## ADR-006: Separate staff accounts, and roles checked in the backend
+Date: 2026-12-23
+Status: Accepted
+Context: Anyone could open the dashboard and change anything
+Decision: A `staff` table next to the members, two roles, and `require_staff` in every function that writes
+Alternatives considered: A role column on members, where one wrong value makes a member staff. Hiding buttons only
+Consequences: A librarian who also borrows has two accounts. New write functions must take the user
+
+## ADR-007: The login lasts as long as the browser tab
+Date: 2026-12-23
+Status: Accepted
+Context: Streamlit can't set a protected cookie itself
+Decision: Keep the login in Streamlit's session. Refreshing signs out
+Alternatives considered: Streamlit's built-in login, which needs a service like Google
+Consequences: Simple and private, but people sign in more often
+
+## ADR-008: An admin login from `.env`
+Date: 2026-12-26
+Status: Accepted
+Context: The user wants one login that is guaranteed to work, without a terminal command
+Decision: `ADMIN_USERNAME` and `ADMIN_PASSWORD` set up a normal staff account at every Docker start
+Alternatives considered: Checking the password against `.env` at login, which would bypass the attempt limit and can't be recorded on loans
+Consequences: Restarting undoes a password change made in the app. Anyone who can read `.env` can sign in as staff, but they could already read the database password

@@ -47,7 +47,7 @@ A modern, object-oriented Python library management system with MySQL database b
 - Automatic transaction rollback on errors
 
 ### 🌐 Web Dashboard
-- 5 main pages with intuitive navigation
+- Login with staff and member roles, each with its own menu
 - Interactive charts using Plotly
 - Responsive design optimized for all screen sizes
 - Real-time data updates
@@ -59,23 +59,20 @@ A modern, object-oriented Python library management system with MySQL database b
 
 ```
 library_manager/
-├── 📄 dashboard.py                 ⭐ Main Streamlit application (677 lines)
-├── 📄 requirements.txt             📦 Python dependencies
-├── 📄 README.md                    📖 Complete documentation (THIS FILE)
-├── 📄 verify_setup.py              ✓ Pre-launch verification script
-├── 📄 .gitignore                   ⚙️ Git configuration
-│
-├── src/                            💾 Backend modules (OOP Architecture)
-│   ├── main.py                     CLI entry point & menu controller
-│   ├── database.py                 Database connection & management
-│   ├── books.py                    Book & BookManager classes (~120 lines)
-│   ├── members.py                  Member & MemberManager classes (~180 lines)
-│   ├── issue_return.py             BookTransaction class with penalty logic
-│   ├── stats.py                    Statistics & Analytics classes
-│   └── utils.py                    Helper functions & constants
-│
-└── sql/                            🗄️ Database Schema
-    └── create_database.sql         Creates the database and its account
+├── frontend/
+│   ├── app.py                      Dashboard entry point: login check and menu
+│   ├── views/                      One file per page
+│   └── utils/                      Settings, session and read queries
+├── backend/
+│   ├── src/                        Classes, login, terminal version, staff command
+│   ├── migrations/                 Database tables and their changes
+│   └── sql/create_database.sql     Creates the database and its account
+├── tests/                          Automated tests
+├── docs/                           Guides and feature specs
+├── docker-compose.yml              Dashboard, MySQL and a test mailbox
+├── alembic.ini                     Migration settings
+├── requirements.txt                Python dependencies
+└── verify_setup.py                 Checks a setup without Docker
 ```
 
 ## 🛠️ Technology Stack
@@ -190,6 +187,33 @@ docker compose up --build
 | `library-manager-mail` | Test mailbox for password reset codes | http://localhost:8025 |
 
 The tables are created or upgraded at every start, and the data stays in the `mysql_data` volume. MySQL reads the passwords only when it first creates that volume. To change them later, change them in MySQL too, or start over with `docker compose down --volumes`, which deletes all data.
+
+### Accounts and Login
+
+Everyone signs in. Staff use a username, members their member ID.
+
+| | Staff | Members |
+|---|---|---|
+| Dashboard, Members, Transactions, Statistics | ✅ | - |
+| Books | Add, delete, browse | Browse |
+| My Loans | - | Own loans and fees |
+| My Account (change password) | ✅ | ✅ |
+
+**The admin login:** set `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env`, then run `docker compose up -d`. Every time the app starts, this account is created if missing, switched on, unblocked, and given that password, even if it was changed in the app. Without Docker, run `python backend/src/staff.py sync-admin`. An empty `ADMIN_PASSWORD` turns this off, but doesn't remove an account it already made: use `deactivate` for that.
+
+**Create other staff accounts** in a terminal, in the project folder:
+```bash
+docker compose exec app python backend/src/staff.py add <username>
+# without Docker:
+python backend/src/staff.py add <username>
+```
+The same command has `reset-password`, `deactivate`, `activate` and `list`.
+
+**Members** get their first password when staff register them, and can change it or use Forgot Password. The sample members have no password: use Forgot Password with the test mailbox (`sam@example.com` for `324J79`).
+
+You are signed out after 30 minutes without activity, and when you refresh or close the tab. After 5 wrong passwords, wait 15 minutes.
+
+⚠️ **Before putting it online, set up HTTPS.** Without it, passwords travel unencrypted. The Docker setup only listens on your own computer.
 
 ### Step 4: Verify Setup (Optional)
 
@@ -783,7 +807,6 @@ streamlit run dashboard.py
 
 ### Medium Term (Future Roadmap)
 - [ ] Mobile app interface
-- [ ] Multi-user authentication
 - [ ] Reservation system for books
 - [ ] Rating and review system
 - [ ] Recommendation engine
@@ -815,7 +838,7 @@ This project is created for educational and personal library management purposes
 - [ ] Database credentials set in `.env`
 - [ ] Dashboard runs: `streamlit run dashboard.py`
 - [ ] Can access: `http://localhost:8501`
-- [ ] All 5 pages load without errors
+- [ ] Every page in the staff and member menus loads without errors
 - [ ] Can add a test book
 - [ ] Can register a test member
 - [ ] Can issue a book to a member
@@ -916,6 +939,23 @@ Example:
 | days_issued | INT | - |
 | days_kept | INT | - |
 | penalty | INT | - |
+| issued_by | VARCHAR(30) | FK (staff) |
+| returned_by | VARCHAR(30) | FK (staff) |
+
+#### staff
+| Field | Type | Key |
+|-------|------|-----|
+| username | VARCHAR(30) | PRIMARY |
+| name | VARCHAR(50) | - |
+| password | VARCHAR(255) | - |
+| active | BOOLEAN | - |
+
+#### login_attempt
+| Field | Type | Key |
+|-------|------|-----|
+| account | VARCHAR(30) | PRIMARY |
+| attempts | INT | - |
+| started_at | DATETIME | - |
 
 #### password_reset
 | Field | Type | Key |
@@ -1009,8 +1049,8 @@ pip install --upgrade mysql-connector-python
 4. Check statistics for popular books
 
 **Library Member**
-1. Register using Members page → Register New Member
-2. Issue book at Transactions page → Issue Book
+1. Ask the staff to register you, then sign in with your member ID
+2. Browse Books, and ask the staff to issue the one you want
 3. Return book at Transactions page → Return Book
 4. View your transaction history
 
@@ -1022,7 +1062,6 @@ pip install --upgrade mysql-connector-python
 
 ## 🚀 Future Enhancements
 
-- [ ] User authentication & login
 - [ ] Email notifications for overdue books
 - [ ] Fine payment tracking & receipts
 - [ ] Advanced search and filtering

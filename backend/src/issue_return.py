@@ -2,19 +2,68 @@
 Book issue and return transaction module for Library Manager
 """
 import datetime as dt
+from auth import MEMBER, TERMINAL, NotAllowed, User, require_staff
 from backend_utils import SEPARATOR, calculate_days, calculate_penalty
 
 
 class LoanError(Exception):
-    """The book can't be returned. The message says why."""
+    """The book can't be issued or returned. The message says why."""
 
 
-def return_loan(db, member_id, book_id, return_date):
+def issue_loan(db, member_id, book_id, issue_date, days, user):
+    """Lend one copy to a member. Saves the loan and the lower book count together, or neither."""
+    require_staff(user)
+    db.rollback()  # the terminal's prompts can leave an old view of the data open
+    db.execute("select coalesce(count, 0) from book where book_id = %s for update;", (book_id,))
+    book = db.fetchone()
+    db.execute("select 1 from member where cust_id = %s;", (member_id,))
+    member = db.fetchone()
+    problem = None
+    if not book:
+        problem = "This book doesn't exist"
+    elif book[0] <= 0:
+        problem = "No copies of this book are left"
+    elif not member:
+        problem = "This member doesn't exist"
+    if problem:
+        db.rollback()
+        raise LoanError(problem)
+    db.execute(
+        "insert into issue_and_return (book_id, cust_id, date_of_issue, days_issued, issued_by) "
+        "values(%s, %s, %s, %s, %s);",
+        (book_id, member_id, issue_date, days, user.id),
+    )
+    db.execute("update book set count = count - 1 where book_id = %s;", (book_id,))
+    db.commit()
+
+
+def member_loans(db, user):
+    """The user's own loans, newest first: book name, issued, due, returned, days kept, fee.
+
+    Takes no member ID, so it can't be pointed at someone else.
+    """
+    if not isinstance(user, User) or user.role != MEMBER:
+        raise NotAllowed()
+    db.execute(
+        "select b.book_name, i.date_of_issue, date_add(i.date_of_issue, interval i.days_issued day), "
+        "i.date_of_return, i.days_kept, coalesce(i.penalty, 0) "
+        "from issue_and_return i join book b on b.book_id = i.book_id "
+        "where i.cust_id = %s order by i.date_of_issue desc, i.issue_id desc;",
+        (user.id,),
+    )
+    return db.fetchall()
+
+
+def return_loan(db, member_id, book_id, return_date, user):
     """Close one open loan and put the copy back on the shelf.
 
     Only that loan changes, never earlier loans of the same book. If the member has the same book
     out twice, the older loan is closed first. Returns (days kept, late fee).
     """
+    require_staff(user)
+    db.rollback()
+    # The book is locked first, as in issue_loan. In a different order they could block each other.
+    db.execute("select 1 from book where book_id = %s for update;", (book_id,))
     db.execute(
         "select issue_id, date_of_issue, days_issued from issue_and_return "
         "where book_id = %s and cust_id = %s and date_of_return is null "
@@ -33,10 +82,11 @@ def return_loan(db, member_id, book_id, return_date):
     days_kept = calculate_days(issue_date, return_date)
     fine = calculate_penalty(issue_date, return_date, days_issued) or 0
     db.execute(
-        "update issue_and_return set date_of_return = %s, days_kept = %s, penalty = %s where issue_id = %s;",
-        (return_date, days_kept, fine, issue_id),
+        "update issue_and_return set date_of_return = %s, days_kept = %s, penalty = %s, "
+        "returned_by = %s where issue_id = %s;",
+        (return_date, days_kept, fine, user.id, issue_id),
     )
-    db.execute("update book set count = count + 1 where book_id = %s;", (book_id,))
+    db.execute("update book set count = coalesce(count, 0) + 1 where book_id = %s;", (book_id,))
     db.commit()
     return days_kept, fine
 
@@ -70,29 +120,13 @@ class BookTransaction:
         book_id = input("Enter book ID:.....")
         print()
         
-        for book in available_books:
-            if book[0] == book_id:
-                if book[5] == 0:
-                    print("Sorry, book out of stock")
-                    print(SEPARATOR)
-                    print()
-                else:
-                    # Insert issue record
-                    query = "insert into issue_and_return (book_id, cust_id, date_of_issue, days_issued) values(%s, %s, %s, %s);"
-                    values = (book_id, member_id, issue_date, days_issued)
-                    self.db.execute(query, values)
-                    self.db.commit()
-                    
-                    print(values)
-                    print()
-                    print("Book issued successful")
-                    print(SEPARATOR)
-                    print()
-                    
-                    # Update book count
-                    query = "update book set count = count - 1 where book_id = %s;"
-                    self.db.execute(query, (book_id,))
-                    self.db.commit()
+        try:
+            issue_loan(self.db, member_id, book_id, issue_date, days_issued, TERMINAL)
+            print("Book issued successful")
+        except LoanError as e:
+            print(e)
+        print(SEPARATOR)
+        print()
     
     def return_book(self):
         """Return a book from a member"""
@@ -105,7 +139,7 @@ class BookTransaction:
         
         print()
         try:
-            days_kept, fine = return_loan(self.db, member_id, book_id, return_date)
+            days_kept, fine = return_loan(self.db, member_id, book_id, return_date, TERMINAL)
         except LoanError as e:
             print(e)
             print(SEPARATOR)

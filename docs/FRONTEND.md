@@ -18,21 +18,25 @@ The frontend has been refactored into a clean, modular architecture:
 
 ```
 frontend/
-├── dashboard.py (80 lines)          # Main router & entry point
-├── pages/                           # Page modules (UI)
+├── app.py                           # Entry point: login check and menu
+├── views/                           # Page modules (UI)
+│   ├── login.py                     # Login and forgotten password
 │   ├── dashboard.py                 # Dashboard overview
 │   ├── books.py                     # Book management
 │   ├── members.py                   # Member management
 │   ├── transactions.py              # Issue/Return books
-│   └── statistics.py                # Analytics & charts
+│   ├── statistics.py                # Analytics & charts
+│   ├── my_loans.py                  # The member's own loans
+│   └── account.py                   # Change your own password
 ├── utils/                           # Utilities (Logic)
-│   ├── config.py                    # Config & styling
+│   ├── config.py                    # Config, menus & styling
+│   ├── session.py                   # Who is signed in
 │   └── database_helpers.py          # Database queries
 └── components/                      # Custom components (future)
 ```
 
 **Key Principle**: Separation of Concerns
-- **pages/**: UI and user interactions
+- **views/**: UI and user interactions
 - **utils/**: Data retrieval and business logic
 - **config.py**: Centralized settings
 
@@ -152,7 +156,7 @@ if page == "Dashboard":
     dashboard.show()
 ```
 
-### 2. Page Rendering (pages/*.py)
+### 2. Page Rendering (views/*.py)
 
 Each page module has a `show()` function:
 
@@ -181,7 +185,7 @@ total_books = get_total_books(db)  # Returns number
 
 ## Page Descriptions
 
-### Dashboard (`pages/dashboard.py`)
+### Dashboard (`views/dashboard.py`)
 
 **Purpose**: Overview and key metrics
 
@@ -199,7 +203,7 @@ total_books = get_total_books(db)  # Returns number
 
 ---
 
-### Books (`pages/books.py`)
+### Books (`views/books.py`)
 
 **Purpose**: Manage book inventory
 
@@ -227,7 +231,7 @@ total_books = get_total_books(db)  # Returns number
 
 ---
 
-### Members (`pages/members.py`)
+### Members (`views/members.py`)
 
 **Purpose**: Register and manage members
 
@@ -256,7 +260,7 @@ total_books = get_total_books(db)  # Returns number
 
 ---
 
-### Transactions (`pages/transactions.py`)
+### Transactions (`views/transactions.py`)
 
 **Purpose**: Book issue/return and transaction tracking
 
@@ -291,7 +295,7 @@ total_books = get_total_books(db)  # Returns number
 
 ---
 
-### Statistics (`pages/statistics.py`)
+### Statistics (`views/statistics.py`)
 
 **Purpose**: Data visualization and analytics
 
@@ -349,13 +353,8 @@ PAGE_CONFIG = {
 }
 
 # Navigation pages
-PAGES = {
-    'Dashboard': ('📊', 'dashboard'),
-    'Books': ('📚', 'books'),
-    'Members': ('👥', 'members'),
-    'Transactions': ('🔄', 'transactions'),
-    'Statistics': ('📈', 'statistics')
-}
+STAFF_PAGES = ["Dashboard", "Books", ...]
+MEMBER_PAGES = ["Books", "My Loans", "My Account"]
 ```
 
 ### Styling
@@ -429,7 +428,7 @@ This ensures:
 - `get_currently_issued_books(db)` → DataFrame
 
 **Connection**:
-- `get_database()` → Database instance (cached)
+- `get_database()` → a new Database connection, one per browser session
 
 ---
 
@@ -437,7 +436,7 @@ This ensures:
 
 ### Add a New Page
 
-1. Create `pages/my_page.py`:
+1. Create `views/my_page.py`:
 ```python
 def show():
     st.title("My Page")
@@ -445,21 +444,17 @@ def show():
     # Your page code
 ```
 
-2. Import in `dashboard.py`:
+2. Import in `app.py`:
 ```python
-from pages import my_page
+from views import my_page
 ```
 
-3. Add routing:
+3. Add it to `VIEWS` in `app.py`:
 ```python
-elif page == "My Page":
-    my_page.show()
+"My Page": my_page,
 ```
 
-4. Add to `PAGES` dict in `config.py`:
-```python
-'My Page': ('🔥', 'my_page'),
-```
+4. Add the name to `STAFF_PAGES` or `MEMBER_PAGES` in `config.py`. A staff-only page calls `require_staff(st.session_state.get("user"))` first in `show()`.
 
 ### Add Database Functions
 
@@ -485,7 +480,7 @@ from utils.database_helpers import get_my_data
 Edit `utils/config.py`:
 - `PAGE_CONFIG` - Streamlit page settings
 - CSS in `configure_page()` - Custom styles
-- `PAGES` - Navigation structure
+- `STAFF_PAGES`, `MEMBER_PAGES` - The menu for each role
 
 ---
 
@@ -544,7 +539,7 @@ pip install streamlit==1.28.1
 ✅ Date range validation
 
 ### Password Security
-✅ Hashed with Argon2, and reset by email code (Members page, Forgot Password tab)
+✅ Hashed with Argon2, and reset by email code (Forgot Password on the login page)
 
 ---
 
@@ -600,11 +595,15 @@ pip install streamlit==1.28.1
 | File | Purpose | Lines |
 |------|---------|-------|
 | dashboard.py | Main router | 80 |
-| pages/dashboard.py | Dashboard page | 40 |
-| pages/books.py | Books page | 124 |
-| pages/members.py | Members page | 156 |
-| pages/transactions.py | Transactions page | 181 |
-| pages/statistics.py | Statistics page | 126 |
+| views/dashboard.py | Dashboard page | 40 |
+| views/books.py | Books page | 124 |
+| views/members.py | Members page | 156 |
+| views/transactions.py | Transactions page | 181 |
+| views/statistics.py | Statistics page | 126 |
+| views/login.py | Login page | 90 |
+| views/my_loans.py | My Loans page | 40 |
+| views/account.py | My Account page | 50 |
+| utils/session.py | Login of the browser tab | 50 |
 | utils/config.py | Configuration | 70 |
 | utils/database_helpers.py | Database queries | 282 |
 
@@ -621,4 +620,4 @@ The frontend is a modern, modular Streamlit application with:
 - ✅ Well-documented (inline comments)
 - ✅ Performance optimized (caching)
 
-Start with `streamlit run frontend/dashboard.py` and enjoy managing your library! 🎉
+Start with `streamlit run frontend/app.py` and enjoy managing your library! 🎉

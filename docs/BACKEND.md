@@ -203,11 +203,11 @@ class Book:
     def save(self):
         # Insert into database
     
-    def delete(self):
+    def delete(self, user):
         # Remove from database
     
-    def update_count(self, new_count):
-        # Update available copies
+    def update_count(self, delta, user):
+        # Add to or subtract from the available copies
 ```
 
 #### Member Class
@@ -227,7 +227,7 @@ class Member:
     def save(self):
         # Insert into member and member_details tables
     
-    def update_status(self, status):
+    def update_status(self, status, user):
         # Change member status (active/inactive/suspended)
     
     @staticmethod
@@ -326,6 +326,8 @@ The tables are defined by the migrations in `backend/migrations/versions/`. The 
 | `member` | Personal details | `cust_id`, generated as `###L##` |
 | `member_details` | Email, password hash, status | `cust_id` |
 | `issue_and_return` | One row per loan. `date_of_return` is empty while the book is out | `issue_id` |
+| `staff` | Staff accounts with password hashes | `username` |
+| `login_attempt` | Recent password attempts per account | `account` |
 | `password_reset` | Hashes of reset codes that are still open | `cust_id` |
 
 ### Changing the Tables
@@ -387,7 +389,7 @@ db.close()
 ```python
 # Create book
 book = Book(db, "B001", "Title", "Author", "Genre", 299, 5)
-book.save()
+book.save(TERMINAL)
 
 # Get all books
 books = BookManager.get_all_books(db)
@@ -397,10 +399,10 @@ available = BookManager.get_available_books(db)
 
 # Delete book
 book = Book(db, book_id="B001")
-book.delete()
+book.delete(TERMINAL)
 
 # Update stock
-book.update_count(3)
+book.update_count(3, TERMINAL)
 ```
 
 ### Member Operations (members.py)
@@ -411,14 +413,14 @@ member_id = Member.generate_unique_id(db)
 
 # Create member
 member = Member(db, member_id, "John Doe", dob, "M", "9876543210", "john@email.com", "pwd")
-member.save()
+member.save(TERMINAL)
 
 # Get all members
 members = MemberManager.get_all_members(db)
 
 # Update status
 member = Member(db, member_id="123A45")
-member.update_status("inactive")
+member.update_status("inactive", TERMINAL)
 ```
 
 ### Transaction Operations (issue_return.py)
@@ -517,6 +519,10 @@ db.execute(f"SELECT * FROM book WHERE book_id = '{book_id}'")
 
 Passwords are hashed with Argon2 (`backend/src/passwords.py`), so nobody can read them back. A forgotten password is reset with a code sent by email, which works once, for 15 minutes and 5 tries. Without SMTP settings in `.env`, the email goes to the test mailbox at http://localhost:8025.
 
+### Login and Permissions
+
+`backend/src/auth.py` checks passwords and holds the roles. Every function that changes books, members or loans takes the acting `User` last and calls `require_staff` first. The terminal version passes `TERMINAL`. `member_loans` returns only the user's own loans. The README explains accounts.
+
 ### Data Validation
 
 ✅ Input validation in classes
@@ -530,12 +536,13 @@ Passwords are hashed with Argon2 (`backend/src/passwords.py`), so nobody can rea
 ### Add a Book
 
 ```python
+from auth import TERMINAL
 from database import Database
 from books import Book
 
 db = Database()
 book = Book(db, 'B001', 'Python Guide', 'John Doe', 'Programming', 499, 5)
-book.save()
+book.save(TERMINAL)
 db.close()
 ```
 
@@ -548,7 +555,7 @@ from datetime import date
 db = Database()
 member_id = Member.generate_unique_id(db)
 member = Member(db, member_id, 'Jane Doe', date(1995, 5, 15), 'F', '9876543210', 'jane@email.com', 'password123')
-member.save()
+member.save(TERMINAL)
 db.close()
 ```
 
@@ -590,6 +597,7 @@ Books:
 Members:
 - 324J79: Sam Sample
 - 268K04: Erin Example
+(no passwords, see Accounts and Login in the README)
 
 Transactions:
 - Sample issue/return records

@@ -23,12 +23,14 @@ None.
 
 ## Next
 
-`login`: a login for the dashboard. A suggestion, waiting for you.
+Nothing planned. Ideas: staying signed in after a refresh, or HTTPS and putting it online.
 
 ## Completed
 
 Newest first: `- YYYY-MM-DD <task> (<branch>)`
 
+- 2026-12-26 Admin login from `.env` (feat/login)
+- 2026-12-23 Login with staff and member roles, My Loans, who handled each loan (feat/login)
 - 2026-12-23 Docker, `.env` settings, migrations, correct returns, hashed passwords, forgot password, tests (fix/accounts-loans-setup)
 - 2026-12-23 Project template: context files, plan, decisions, threats and checks (chore/project-template)
 - 2026-01-23 Command-line app and Streamlit dashboard, version 2.1 (main)

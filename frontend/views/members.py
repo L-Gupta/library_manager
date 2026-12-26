@@ -10,14 +10,14 @@ from datetime import datetime, date
 # Add src directory to path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'backend', 'src'))
 
-from mailer import MailError
+from auth import NotAllowed, require_staff
 from members import Member, MemberManager
-from passwords import PasswordReset
 from utils.database_helpers import get_all_members_data
 
 
 def show():
     """Display members management page"""
+    require_staff(st.session_state.get("user"))
     st.title("👥 Members Management")
     st.markdown("---")
     
@@ -27,9 +27,7 @@ def show():
         st.error("Database connection not available")
         return
     
-    tab1, tab2, tab3, tab4 = st.tabs(
-        ["View All Members", "Register New Member", "Change Status", "Forgot Password"]
-    )
+    tab1, tab2, tab3 = st.tabs(["View All Members", "Register New Member", "Change Status"])
     
     with tab1:
         view_all_members(db)
@@ -39,9 +37,6 @@ def show():
     
     with tab3:
         change_member_status(db)
-    
-    with tab4:
-        reset_forgotten_password(db)
 
 
 def view_all_members(db):
@@ -110,10 +105,12 @@ def register_new_member(db):
                     dob = date(int(year), int(month), int(day))
                     member_id_generated = Member.generate_unique_id(db)
                     member = Member(db, member_id_generated, name.title(), dob, gender.upper(), contact, email, password)
-                    member.save()
+                    member.save(st.session_state.user)
                     st.success(f"✅ Member registered successfully!")
                     st.info(f"Member ID: **{member_id_generated}**")
                     st.balloons()
+                except NotAllowed:
+                    raise
                 except ValueError as e:
                     st.error(f"❌ {str(e)}")
                 except Exception as e:
@@ -136,50 +133,12 @@ def change_member_status(db):
         if st.button("Update Status", use_container_width=True):
             try:
                 member = Member(db, member_id=selected_member)
-                member.update_status(new_status)
+                member.update_status(new_status, st.session_state.user)
                 st.success(f"✅ Member status updated to '{new_status}'!")
                 st.rerun()
+            except NotAllowed:
+                raise
             except Exception as e:
                 st.error(f"❌ Error updating status: {str(e)}")
     else:
         st.warning("No members available.")
-
-
-def reset_forgotten_password(db):
-    """Forgotten password: email a code, then set a new password with it"""
-    st.subheader("Forgot Password")
-    reset = PasswordReset(db)
-    
-    with st.form("request_code_form"):
-        st.write("**Step 1.** Get a code by email.")
-        member_id = st.text_input("Member ID", placeholder="e.g., 324J79")
-        email = st.text_input("Email", placeholder="The address you registered with")
-        if st.form_submit_button("Email me a code", use_container_width=True):
-            if not member_id or not email:
-                st.error("❌ Please fill in both fields.")
-            else:
-                try:
-                    reset.request_code(member_id, email)
-                    st.success("✅ If the ID and email belong together, a code is on its way.")
-                except MailError as e:
-                    st.error(f"❌ {e}")
-    
-    with st.form("new_password_form", clear_on_submit=True):
-        st.write("**Step 2.** Choose a new password.")
-        member_id = st.text_input("Member ID", placeholder="e.g., 324J79", key="reset_member_id")
-        code = st.text_input("Code from the email")
-        password = st.text_input("New password", type="password", help="At least 8 characters")
-        repeated = st.text_input("New password again", type="password")
-        if st.form_submit_button("Change password", use_container_width=True):
-            if not all([member_id, code, password]):
-                st.error("❌ Please fill in all fields.")
-            elif password != repeated:
-                st.error("❌ The two passwords are different.")
-            else:
-                try:
-                    if reset.set_password(member_id, code, password):
-                        st.success("✅ Your password has been changed.")
-                    else:
-                        st.error("❌ That code is wrong or has expired. Ask for a new one.")
-                except ValueError as e:
-                    st.error(f"❌ {e}")

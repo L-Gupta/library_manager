@@ -3,6 +3,7 @@ from datetime import date
 import pytest
 
 import passwords
+from auth import TERMINAL
 from mailer import MailError
 from members import Member
 from passwords import PasswordReset, check_password
@@ -24,7 +25,7 @@ def stored(raw, member_id=SAM):
 
 
 def test_new_member_password_is_hashed(db, raw):
-    Member(db, "111A11", "Test One", date(2000, 1, 1), "O", "1", "t@example.com", "long enough").save()
+    Member(db, "111A11", "Test One", date(2000, 1, 1), "O", "1", "t@example.com", "long enough").save(TERMINAL)
     assert stored(raw, "111A11").startswith("$argon2id$")
     assert check_password(stored(raw, "111A11"), "long enough")
     assert not check_password(stored(raw, "111A11"), "something else")
@@ -32,7 +33,7 @@ def test_new_member_password_is_hashed(db, raw):
 
 def test_short_password_saves_nothing(db, raw):
     with pytest.raises(ValueError):
-        Member(db, "111A11", "Test One", date(2000, 1, 1), "O", "1", "t@example.com", "short").save()
+        Member(db, "111A11", "Test One", date(2000, 1, 1), "O", "1", "t@example.com", "short").save(TERMINAL)
     raw.execute("SELECT COUNT(*) FROM member")
     assert raw.fetchone()[0] == 2
 

@@ -1,6 +1,7 @@
 """
 Book management module for Library Manager
 """
+from auth import TERMINAL, require_staff
 from backend_utils import SEPARATOR
 
 
@@ -17,21 +18,24 @@ class Book:
         self.price = price
         self.count = count
     
-    def save(self):
+    def save(self, user):
         """Add a new book to the database"""
+        require_staff(user)
         query = "insert into book(book_id, book_name, author, genre, price, count) values(%s, %s, %s, %s, %s, %s);"
         values = (self.book_id, self.book_name, self.author, self.genre, self.price, self.count)
         self.db.execute(query, values)
         self.db.commit()
     
-    def delete(self):
+    def delete(self, user):
         """Delete a book from the database"""
+        require_staff(user)
         query = "delete from book where book_id = %s;"
         self.db.execute(query, (self.book_id,))
         self.db.commit()
     
-    def update_count(self, delta):
+    def update_count(self, delta, user):
         """Update the count of available books"""
+        require_staff(user)
         query = "update book set count = count + %s where book_id = %s;"
         self.db.execute(query, (delta, self.book_id))
         self.db.commit()
@@ -76,7 +80,7 @@ class BookManager:
         print()
         
         if ch.lower() == 'yes':
-            book.save()
+            book.save(TERMINAL)
             print("Book added successfully.")
             print(SEPARATOR)
             print()
@@ -92,7 +96,7 @@ class BookManager:
         
         if ch.lower() == 'yes':
             book = Book(self.db, book_id=book_id)
-            book.delete()
+            book.delete(TERMINAL)
             print(book_id, "successfully deleted")
             print(SEPARATOR)
             print()

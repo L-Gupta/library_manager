@@ -20,14 +20,9 @@ PAGE_CONFIG = {
     'initial_sidebar_state': 'expanded'
 }
 
-# Navigation pages
-PAGES = {
-    'Dashboard': ('📊', 'dashboard'),
-    'Books': ('📚', 'books'),
-    'Members': ('👥', 'members'),
-    'Transactions': ('🔄', 'transactions'),
-    'Statistics': ('📈', 'statistics')
-}
+# The menu for each role. app.py maps the names to the views
+STAFF_PAGES = ["Dashboard", "Books", "Members", "Transactions", "Statistics", "My Account"]
+MEMBER_PAGES = ["Books", "My Loans", "My Account"]
 
 def configure_page():
     """Configure Streamlit page settings and styling"""
@@ -54,11 +49,3 @@ def configure_page():
             }
         </style>
     """, unsafe_allow_html=True)
-
-def get_page_options():
-    """Get page navigation options"""
-    return list(PAGES.keys())
-
-def get_page_icon(page_name):
-    """Get icon for a page"""
-    return PAGES.get(page_name, ('❓', ''))[0]

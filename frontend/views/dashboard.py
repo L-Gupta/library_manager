@@ -3,6 +3,7 @@ Dashboard page - displays overview and key metrics
 """
 
 import streamlit as st
+from auth import require_staff
 from utils.database_helpers import (
     get_total_books, get_total_members, get_issued_books_count,
     get_total_fines, get_transaction_history
@@ -11,6 +12,7 @@ from utils.database_helpers import (
 
 def show():
     """Display dashboard page"""
+    require_staff(st.session_state.get("user"))
     st.title("📊 Library Dashboard")
     st.markdown("---")
     

@@ -85,3 +85,12 @@ def test_bad_rows_stop_the_upgrade_before_any_change(raw):
 def test_app_says_how_to_upgrade(raw):
     with pytest.raises(RuntimeError, match="alembic upgrade head"):
         Database()
+
+
+def test_published_sample_passwords_are_removed(raw):
+    migrate("0002")
+    raw.execute("INSERT INTO member (cust_id, cust_name) VALUES ('324J79', 'Sam'), ('111A11', 'Real')")
+    raw.execute("INSERT INTO member_details (cust_id, password) VALUES ('324J79', 'x'), ('111A11', 'y')")
+    migrate()
+    raw.execute("SELECT cust_id, password FROM member_details ORDER BY cust_id")
+    assert raw.fetchall() == [("111A11", "y"), ("324J79", None)]
